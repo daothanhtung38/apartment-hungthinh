@@ -1,15 +1,31 @@
 package com.hungthinh.hungthinh.repositories;
 
-import com.hungthinh.hungthinh.models.entities.bases.Apartment;
 import com.hungthinh.hungthinh.models.entities.bases.Invoice;
 import com.hungthinh.hungthinh.models.entities.enums.InvoiceStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
+    @EntityGraph(attributePaths = {"apartment", "apartment.owner"})
+    @Query("""
+            select i from Invoice i
+            where i.status <> :excludedStatus
+              and (:month is null or i.month = :month)
+              and (:year is null or i.year = :year)
+              and (:block is null or i.apartment.block = :block)
+            """)
+    List<Invoice> findForFinancialReport(
+            @Param("month") Integer month,
+            @Param("year") Integer year,
+            @Param("block") String block,
+            @Param("excludedStatus") InvoiceStatus excludedStatus);
+
     List<Invoice> findByStatus(InvoiceStatus invoiceStatus);
 
     List<Invoice> findByApartmentId(UUID apartmentId);
