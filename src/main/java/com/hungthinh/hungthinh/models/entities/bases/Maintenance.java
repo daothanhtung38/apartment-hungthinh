@@ -2,6 +2,7 @@ package com.hungthinh.hungthinh.models.entities.bases;
 
 
 import com.hungthinh.hungthinh.models.entities.enums.MaintenanceStatus;
+import com.hungthinh.hungthinh.models.entities.enums.DeviceStatus;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -38,6 +39,11 @@ public class Maintenance extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private MaintenanceStatus status = MaintenanceStatus.SCHEDULED;
+
+    // Restore the previous condition if an in-progress job is cancelled.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "previous_device_status", length = 30)
+    private DeviceStatus previousDeviceStatus;
 
     @Column(name = "cost", precision = 15, scale = 2)
     private BigDecimal cost;

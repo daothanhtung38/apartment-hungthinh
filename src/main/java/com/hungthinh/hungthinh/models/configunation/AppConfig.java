@@ -9,15 +9,31 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 
 import lombok.RequiredArgsConstructor;
+
+import java.time.Clock;
+import java.time.ZoneId;
 
 @Configuration
 @RequiredArgsConstructor
 public class AppConfig {
 
     private final CustomUserDetailsService userDetailsService;
+
+    @Bean
+    public Clock deviceClock() {
+        return Clock.system(ZoneId.of("Asia/Ho_Chi_Minh"));
+    }
+
+    @Bean
+    public LocalValidatorFactoryBean validator(Clock deviceClock) {
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.setConfigurationInitializer(configuration -> configuration.clockProvider(() -> deviceClock));
+        return validator;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {

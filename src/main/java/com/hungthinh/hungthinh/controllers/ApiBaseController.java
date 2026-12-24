@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 import com.hungthinh.hungthinh.exceptions.UserMessageException;
 import com.hungthinh.hungthinh.models.global.ApiResult;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 
 
 public abstract class ApiBaseController {
@@ -15,6 +16,8 @@ public abstract class ApiBaseController {
             return ResponseEntity.ok(result);
         } catch (UserMessageException ex) {
             return ResponseEntity.badRequest().body(ApiResult.fail(ex.getMessage()));
+        } catch (AccessDeniedException ex) {
+            throw ex;
         } catch (Exception ex) {
             ApiResult<T> error = new ApiResult<>();
             error.setStatus(false);

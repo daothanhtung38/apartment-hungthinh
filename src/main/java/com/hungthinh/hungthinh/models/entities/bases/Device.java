@@ -41,5 +41,6 @@ public class Device extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private DeviceStatus status = DeviceStatus.ACTIVE;
+
 }
 
