@@ -6,7 +6,9 @@ import com.hungthinh.hungthinh.models.entities.enums.VoteType;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -30,6 +32,8 @@ public class Vote extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", nullable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private User createdBy;
 
     @Enumerated(EnumType.STRING)
@@ -38,11 +42,16 @@ public class Vote extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private VoteStatus status = VoteStatus.ACTIVE;
+    private VoteStatus status = VoteStatus.DRAFT;
+
+    @OneToMany(mappedBy = "vote", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC, id ASC")
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private List<VoteOption> options = new ArrayList<>();
 
     @OneToMany(mappedBy = "vote", cascade = CascadeType.ALL)
-    private List<VoteOption> options;
-
-    @OneToMany(mappedBy = "vote", cascade = CascadeType.ALL)
-    private List<VoteRecord> voteRecords;
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private List<VoteRecord> voteRecords = new ArrayList<>();
 }
