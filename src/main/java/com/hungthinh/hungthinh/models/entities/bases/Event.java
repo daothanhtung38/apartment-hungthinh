@@ -42,6 +42,7 @@ public class Event extends BaseEntity {
     private User createdBy;
 
     @Column(name = "is_public", nullable = false)
+    @Builder.Default
     private Boolean isPublic = true;
 }
 
