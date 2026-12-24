@@ -20,6 +20,8 @@ public class ResidentGetResponse {
 
     private UUID id;
 
+    private UUID userId;
+
     private String fullName;
 
     private LocalDate dateOfBirth;

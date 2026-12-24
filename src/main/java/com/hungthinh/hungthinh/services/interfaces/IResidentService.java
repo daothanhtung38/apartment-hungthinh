@@ -1,5 +1,7 @@
 package com.hungthinh.hungthinh.services.interfaces;
 
+import com.hungthinh.hungthinh.models.dtos.resident.ResidentAccountRequest;
+
 import com.hungthinh.hungthinh.models.dtos.resident.ResidentCreateRequest;
 import com.hungthinh.hungthinh.models.dtos.resident.ResidentGetResponse;
 import com.hungthinh.hungthinh.models.dtos.resident.ResidentUpdateRequest;
@@ -9,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface IResidentService {
+    ApiResult<String> linkResidentAccount(UUID residentId, ResidentAccountRequest request);
     ApiResult<List<ResidentGetResponse>> getAllResident();
 
     ApiResult<List<ResidentGetResponse>> getResidentByApartmentId(UUID apartmentId);

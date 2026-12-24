@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ResidentRepository extends JpaRepository<Resident, UUID> {
+    boolean existsByUserIdAndApartmentId(UUID userId, UUID apartmentId);
     List<Resident> findByApartmentId(UUID apartmentId);
 
     List<Resident> findByRelationship(RelationshipType relationshipType);

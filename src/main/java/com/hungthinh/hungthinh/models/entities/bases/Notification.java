@@ -37,7 +37,10 @@ public class Notification extends BaseEntity {
     private TargetType targetType;
 
     @Column(name = "target_value", length = 50)
-    private String targetValue; // floor, block, apartment_id
+    private String targetValue; // floor number, block name, or apartment UUID
+
+    @Column(name = "target_block", length = 10)
+    private String targetBlock; // Optional block restriction for FLOOR.
 
     @Column(name = "send_time")
     @Builder.Default
@@ -45,5 +48,6 @@ public class Notification extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "priority")
-    private Priority priority;
+    @Builder.Default
+    private Priority priority = Priority.NORMAL;
 }

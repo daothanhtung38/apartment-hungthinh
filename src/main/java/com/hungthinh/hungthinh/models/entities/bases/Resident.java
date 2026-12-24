@@ -31,6 +31,10 @@ public class Resident extends BaseEntity {
     @JoinColumn(name = "apartment_id", nullable = false)
     private Apartment apartment;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "relationship", nullable = false)
     private RelationshipType relationship; // Chủ hộ, Vợ/Chồng, Con, Bố/Mẹ, Người thuê...

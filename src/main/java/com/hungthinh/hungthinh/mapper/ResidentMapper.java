@@ -18,6 +18,7 @@ public interface ResidentMapper {
             expression = "java(resident.getRelationship() != null ? resident.getRelationship().getDisplayName() : null)")
     @Mapping(target = "apartmentId", source = "apartment.id")
     @Mapping(target = "apartmentNumber", source = "apartment.apartmentNumber")
+    @Mapping(target = "userId", source = "user.id")
     ResidentGetResponse toResponse(Resident resident);
 
     // 2. List<Entity> -> List<Response DTO>
@@ -26,6 +27,7 @@ public interface ResidentMapper {
     // 3. Create DTO -> Entity
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "apartment", ignore = true)
+    @Mapping(target = "user", ignore = true)
     @Mapping(target = "createTime", ignore = true)
     @Mapping(target = "lastModifiedTime", ignore = true)
     @Mapping(target = "isTemporary", ignore = true)
@@ -39,6 +41,7 @@ public interface ResidentMapper {
     )
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "apartment", ignore = true)
+    @Mapping(target = "user", ignore = true)
     @Mapping(target = "relationship", ignore = true)
     @Mapping(target = "createTime", ignore = true)
     @Mapping(target = "lastModifiedTime", ignore = true)
