@@ -7,7 +7,8 @@ public enum RelationshipType {
     CHILD("Con"),
     PARENT("Cha / Mẹ"),
     RELATIVE("Người thân"),
-    TENANT("Người thuê");
+    TENANT("Người thuê"),
+    FORMER_OWNER("Chủ hộ cũ");
 
     private final String displayName;
 

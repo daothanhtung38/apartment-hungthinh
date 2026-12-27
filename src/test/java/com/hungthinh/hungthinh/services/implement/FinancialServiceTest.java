@@ -44,7 +44,7 @@ class FinancialServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new FinancialService(invoiceRepository, paymentRepository, maintenanceRepository);
+        service = new FinancialService(invoiceRepository, paymentRepository, maintenanceRepository, com.hungthinh.hungthinh.redis.RedisDataCache.disabled());
     }
 
     @Test

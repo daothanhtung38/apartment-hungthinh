@@ -356,7 +356,7 @@ class VoteControllerTest {
         @Bean UserRepository users() { return mock(UserRepository.class); }
         @Bean IVoteService service(VoteRepository votes, VoteOptionRepository options, VoteRecordRepository records,
                 ApartmentRepository apartments, ResidentRepository residents, UserRepository users) {
-            return new VoteService(votes, options, records, apartments, residents, users, Mappers.getMapper(VoteMapper.class), CLOCK);
+            return new VoteService(votes, options, records, apartments, residents, users, Mappers.getMapper(VoteMapper.class), CLOCK, com.hungthinh.hungthinh.redis.RedisDataCache.disabled());
         }
         @Bean VoteController controller(IVoteService service) { return new VoteController(service); }
         @Bean GlobalExceptionHandler errors() { return new GlobalExceptionHandler(); }

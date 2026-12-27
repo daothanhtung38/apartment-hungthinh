@@ -32,11 +32,17 @@ public class Payment extends BaseEntity {
     @Column(name = "payment_method", nullable = false)
     private PaymentMethod paymentMethod;
 
-    @Column(name = "transaction_id", length = 100)
+    @Column(name = "transaction_id", length = 100, unique = true)
     private String transactionId;
 
     @Column(name = "notes", length = 500)
     private String notes;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "received_by")
+    @EqualsAndHashCode.Exclude
+    @lombok.ToString.Exclude
+    private User receivedBy;
 
 }
 

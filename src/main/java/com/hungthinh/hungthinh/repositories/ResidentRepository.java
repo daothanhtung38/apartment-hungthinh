@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ResidentRepository extends JpaRepository<Resident, UUID> {
+public interface ResidentRepository extends JpaRepository<Resident, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Resident> {
     boolean existsByUserIdAndApartmentId(UUID userId, UUID apartmentId);
     List<Resident> findByApartmentId(UUID apartmentId);
 

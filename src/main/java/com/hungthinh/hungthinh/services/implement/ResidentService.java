@@ -23,6 +23,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import com.hungthinh.hungthinh.models.security.AccessPolicy;
+import com.hungthinh.hungthinh.models.global.PageResponse;
+import com.hungthinh.hungthinh.repositories.QuerySupport;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
 
 import java.util.Comparator;
 import java.util.List;
@@ -30,11 +37,40 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ResidentService implements IResidentService {
     private final ResidentRepository residentRepository;
     private final ResidentMapper residentMapper;
     private final ApartmentRepository apartmentRepository;
     private final UserRepository userRepository;
+    private final AccessPolicy access;
+
+    @Override
+    public ApiResult<ResidentGetResponse> getResident(UUID id) {
+        Resident resident = residentRepository.findById(id).orElseThrow(() -> new UserMessageException("Cư dân không tồn tại"));
+        access.apartmentRead(resident.getApartment(), UserRole.ADMIN, UserRole.MANAGER);
+        return ApiResult.success(residentMapper.toResponse(resident), "Lấy chi tiết cư dân thành công");
+    }
+
+    @Override
+    public ApiResult<PageResponse<ResidentGetResponse>> searchResidents(String q, UUID apartmentId, Pageable pageable) {
+        User actor = access.requireRoles(UserRole.ADMIN, UserRole.MANAGER, UserRole.RESIDENT);
+        if (apartmentId != null) {
+            Apartment home = apartmentRepository.findById(apartmentId).orElseThrow(() -> new UserMessageException("Căn hộ không tồn tại"));
+            access.apartmentRead(home, UserRole.ADMIN, UserRole.MANAGER);
+        }
+        String keyword = QuerySupport.text(q);
+        Specification<Resident> spec = (root, query, cb) -> {
+            var predicates = new ArrayList<Predicate>();
+            if (actor.getRole() == UserRole.RESIDENT) predicates.add(QuerySupport.membership(root.get("apartment"), query, cb, actor.getId()));
+            if (apartmentId != null) predicates.add(cb.equal(root.get("apartment").get("id"), apartmentId));
+            if (keyword != null) predicates.add(cb.or(cb.like(cb.lower(root.get("fullName")), keyword, '!'),
+                    cb.like(cb.lower(root.get("phone")), keyword, '!'), cb.like(cb.lower(root.get("email")), keyword, '!')));
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        return ApiResult.success(PageResponse.from(residentRepository.findAll(spec, QuerySupport.page(pageable,
+                "id", "fullName", "dateOfBirth", "relationship", "createTime", "lastModifiedTime")).map(residentMapper::toResponse)), "Lấy danh sách cư dân thành công");
+    }
 
     @Override
     @Transactional
@@ -68,15 +104,13 @@ public class ResidentService implements IResidentService {
     }
     @Override
     public ApiResult<List<ResidentGetResponse>> getAllResident() {
-        List<ResidentGetResponse> residents = residentRepository.findAll()
-                .stream()
-                .map(residentMapper::toResponse)
-                .toList();
-        return ApiResult.success(residents, "Lấy danh sách resident thành công");
+        return ApiResult.success(searchResidents(null, null, PageRequest.of(0, 100)).getData().content(), "Lấy danh sách cư dân thành công");
     }
 
     @Override
     public ApiResult<List<ResidentGetResponse>> getResidentByApartmentId(UUID apartmentId) {
+        Apartment home = apartmentRepository.findById(apartmentId).orElseThrow(() -> new UserMessageException("Căn hộ không tồn tại"));
+        access.apartmentRead(home, UserRole.ADMIN, UserRole.MANAGER);
         List<Resident> residents = residentRepository.findByApartmentId(apartmentId);
 
         List<ResidentGetResponse> responses = residents.stream()
@@ -88,7 +122,9 @@ public class ResidentService implements IResidentService {
     }
 
     @Override
+    @Transactional
     public ApiResult<UUID> createResident(UUID apartmentId, ResidentCreateRequest request) {
+        access.requireRoles(UserRole.ADMIN, UserRole.MANAGER);
         Apartment apartment = apartmentRepository.findById(apartmentId)
                 .orElseThrow(() -> new UserMessageException("Căn hộ không tồn tại"));
 
@@ -99,7 +135,9 @@ public class ResidentService implements IResidentService {
     }
 
     @Override
+    @Transactional
     public ApiResult<String> updateResident(UUID residentId, ResidentUpdateRequest request) {
+        access.requireRoles(UserRole.ADMIN, UserRole.MANAGER);
         Resident resident = residentRepository.findById(residentId)
                 .orElseThrow(() -> new UserMessageException("Cư dân không tồn tại"));
         residentMapper.updateResident(request, resident);
@@ -108,7 +146,9 @@ public class ResidentService implements IResidentService {
     }
 
     @Override
+    @Transactional
     public ApiResult<String> deleteResident(UUID residentId) {
+        access.requireRoles(UserRole.ADMIN, UserRole.MANAGER);
         Resident resident = residentRepository.findById(residentId)
                 .orElseThrow(() -> new UserMessageException("Cư dân không tồn tại"));
         residentRepository.delete(resident);

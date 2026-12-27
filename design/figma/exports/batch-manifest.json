@@ -1,0 +1,373 @@
+[
+  {
+    "name": "000-system.js",
+    "page": "system",
+    "boards": [
+      "empty",
+      "forbidden",
+      "rate-limit",
+      "unavailable"
+    ],
+    "bytes": 22164
+  },
+  {
+    "name": "001-operations.js",
+    "page": "operations",
+    "boards": [
+      "overview",
+      "apartments"
+    ],
+    "bytes": 53940
+  },
+  {
+    "name": "002-operations.js",
+    "page": "operations",
+    "boards": [
+      "apartment-detail",
+      "apartment-form",
+      "transfer",
+      "residents",
+      "resident-detail",
+      "resident-form"
+    ],
+    "bytes": 55590
+  },
+  {
+    "name": "003-operations.js",
+    "page": "operations",
+    "boards": [
+      "link-account",
+      "invoices",
+      "invoice-detail",
+      "invoice-form",
+      "payment-form"
+    ],
+    "bytes": 57312
+  },
+  {
+    "name": "004-operations.js",
+    "page": "operations",
+    "boards": [
+      "financial",
+      "devices"
+    ],
+    "bytes": 54714
+  },
+  {
+    "name": "005-operations.js",
+    "page": "operations",
+    "boards": [
+      "device-detail",
+      "device-form",
+      "maintenance",
+      "maintenance-detail"
+    ],
+    "bytes": 55049
+  },
+  {
+    "name": "006-operations.js",
+    "page": "operations",
+    "boards": [
+      "maintenance-form",
+      "maintenance-assignment",
+      "maintenance-complete",
+      "feedback",
+      "feedback-detail",
+      "feedback-assignment",
+      "feedback-response",
+      "feedback-resolve"
+    ],
+    "bytes": 56820
+  },
+  {
+    "name": "007-operations.js",
+    "page": "operations",
+    "boards": [
+      "notifications",
+      "notification-detail",
+      "notification-compose",
+      "events"
+    ],
+    "bytes": 56517
+  },
+  {
+    "name": "008-operations.js",
+    "page": "operations",
+    "boards": [
+      "event-detail",
+      "event-form",
+      "votes",
+      "vote-editor",
+      "vote-draft",
+      "vote-results",
+      "vote-close"
+    ],
+    "bytes": 52724
+  },
+  {
+    "name": "009-operations.js",
+    "page": "operations",
+    "boards": [
+      "accounts",
+      "account-form",
+      "reset-token",
+      "reset-token-result",
+      "profile"
+    ],
+    "bytes": 45666
+  },
+  {
+    "name": "010-operations.js",
+    "page": "operations",
+    "boards": [
+      "accountant-invoices",
+      "accountant-invoice-detail",
+      "accountant-feedback",
+      "accountant-feedback-detail"
+    ],
+    "bytes": 55371
+  },
+  {
+    "name": "011-operations.js",
+    "page": "operations",
+    "boards": [
+      "accountant-events",
+      "accountant-event-detail"
+    ],
+    "bytes": 44832
+  },
+  {
+    "name": "012-operations.js",
+    "page": "operations",
+    "boards": [
+      "technician-devices",
+      "technician-maintenance-detail",
+      "technician-complete",
+      "technician-feedback",
+      "technician-feedback-detail"
+    ],
+    "bytes": 56084
+  },
+  {
+    "name": "013-operations.js",
+    "page": "operations",
+    "boards": [
+      "technician-events",
+      "technician-event-detail",
+      "technician-home"
+    ],
+    "bytes": 53855
+  },
+  {
+    "name": "014-operations.js",
+    "page": "operations",
+    "boards": [
+      "accountant-home",
+      "accountant-payment-form",
+      "accountant-feedback-response",
+      "accountant-feedback-resolve",
+      "accountant-profile",
+      "technician-feedback-response",
+      "technician-feedback-resolve",
+      "technician-profile"
+    ],
+    "bytes": 52600
+  },
+  {
+    "name": "015-operations.js",
+    "page": "operations",
+    "boards": [
+      "technician-device-detail",
+      "manager-home"
+    ],
+    "bytes": 52278
+  },
+  {
+    "name": "016-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-apartments",
+      "manager-apartment-detail",
+      "manager-apartment-form",
+      "manager-transfer"
+    ],
+    "bytes": 50936
+  },
+  {
+    "name": "017-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-residents",
+      "manager-resident-detail",
+      "manager-resident-form",
+      "manager-link-account"
+    ],
+    "bytes": 45096
+  },
+  {
+    "name": "018-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-invoices",
+      "manager-invoice-detail"
+    ],
+    "bytes": 45823
+  },
+  {
+    "name": "019-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-devices",
+      "manager-device-detail",
+      "manager-device-form"
+    ],
+    "bytes": 51131
+  },
+  {
+    "name": "020-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-maintenance",
+      "manager-maintenance-detail",
+      "manager-maintenance-form",
+      "manager-maintenance-assignment",
+      "manager-maintenance-complete"
+    ],
+    "bytes": 49736
+  },
+  {
+    "name": "021-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-feedback",
+      "manager-feedback-detail",
+      "manager-feedback-assignment",
+      "manager-feedback-response",
+      "manager-feedback-resolve",
+      "manager-notifications",
+      "manager-notification-detail"
+    ],
+    "bytes": 55355
+  },
+  {
+    "name": "022-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-notification-compose",
+      "manager-events",
+      "manager-event-detail",
+      "manager-event-form"
+    ],
+    "bytes": 53876
+  },
+  {
+    "name": "023-operations.js",
+    "page": "operations",
+    "boards": [
+      "manager-votes",
+      "manager-vote-editor",
+      "manager-vote-draft",
+      "manager-vote-results",
+      "manager-vote-close",
+      "manager-accounts",
+      "manager-profile"
+    ],
+    "bytes": 57020
+  },
+  {
+    "name": "024-operations.js",
+    "page": "operations",
+    "boards": [
+      "financial-year",
+      "financial-debt"
+    ],
+    "bytes": 41485
+  },
+  {
+    "name": "025-operations.js",
+    "page": "operations",
+    "boards": [
+      "admin-financial",
+      "admin-financial-year"
+    ],
+    "bytes": 49697
+  },
+  {
+    "name": "026-operations.js",
+    "page": "operations",
+    "boards": [
+      "admin-financial-debt",
+      "staff-login",
+      "staff-forgot-password"
+    ],
+    "bytes": 44640
+  },
+  {
+    "name": "027-resident.js",
+    "page": "resident",
+    "boards": [
+      "login",
+      "register",
+      "registration-done",
+      "forgot-password",
+      "resident-profile",
+      "resident-home",
+      "resident-members",
+      "resident-invoices"
+    ],
+    "bytes": 56701
+  },
+  {
+    "name": "028-resident.js",
+    "page": "resident",
+    "boards": [
+      "resident-invoice-detail",
+      "resident-qr",
+      "resident-feedback",
+      "resident-feedback-detail",
+      "resident-feedback-create",
+      "resident-notifications",
+      "resident-notification-detail"
+    ],
+    "bytes": 55903
+  },
+  {
+    "name": "029-resident.js",
+    "page": "resident",
+    "boards": [
+      "resident-events",
+      "resident-event-detail",
+      "resident-vote",
+      "resident-vote-confirm",
+      "resident-vote-done"
+    ],
+    "bytes": 54672
+  },
+  {
+    "name": "030-resident.js",
+    "page": "resident",
+    "boards": [
+      "mobile-home",
+      "mobile-invoices",
+      "mobile-invoice-detail",
+      "mobile-qr",
+      "mobile-feedback",
+      "mobile-feedback-create",
+      "mobile-feedback-detail",
+      "mobile-vote"
+    ],
+    "bytes": 39244
+  },
+  {
+    "name": "031-resident.js",
+    "page": "resident",
+    "boards": [
+      "mobile-vote-confirm",
+      "mobile-vote-done",
+      "mobile-notification",
+      "mobile-profile",
+      "mobile-password"
+    ],
+    "bytes": 28088
+  }
+]

@@ -376,7 +376,8 @@ class FeedbackControllerTest {
         }
         @Bean
         IResidentService residentService(ResidentRepository residents, ApartmentRepository apartments, UserRepository users) {
-            return new ResidentService(residents, Mappers.getMapper(ResidentMapper.class), apartments, users);
+            return new ResidentService(residents, Mappers.getMapper(ResidentMapper.class), apartments, users,
+                    new com.hungthinh.hungthinh.models.security.AccessPolicy(users, residents));
         }
         @Bean FeedbackController controller(IFeedbackService service) { return new FeedbackController(service); }
         @Bean ResidentAccountController accounts(IResidentService service) { return new ResidentAccountController(service); }

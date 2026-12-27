@@ -351,7 +351,7 @@ class MaintenanceServiceTest {
                 MaintenanceStatus.COMPLETED, LocalDate.of(2026, 12, 1), LocalDate.of(2027, 1, 1)))
                 .thenAnswer(invocation -> maintenance.getStatus() == MaintenanceStatus.COMPLETED
                         ? List.of(maintenance) : List.of());
-        FinancialService financial = new FinancialService(mock(InvoiceRepository.class), mock(PaymentRepository.class), maintenances);
+        FinancialService financial = new FinancialService(mock(InvoiceRepository.class), mock(PaymentRepository.class), maintenances, com.hungthinh.hungthinh.redis.RedisDataCache.disabled());
         FinancialReportRequest reportRequest = FinancialReportRequest.builder().month(12).year(2026).build();
         assertEquals(0, financial.generateFinancialReport(reportRequest).getData().getMaintenanceExpense().signum());
 

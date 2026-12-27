@@ -25,14 +25,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final List<String> EXCLUDED_PATHS = List.of(
             "/login", "/home", "/main", "/admin", "/apartment", "/resident",
             "/invoice", "/financial", "/device", "/maintenance", "/notification", "/feedback",
-            "/api/auth/login", "/api/auth/register", "/swagger-ui", "/v3/api-docs", "/css", "/js", "/images");
+            "/swagger-ui", "/v3/api-docs", "/css", "/js", "/images");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        String path = request.getServletPath();
-        if (EXCLUDED_PATHS.stream().anyMatch(path::startsWith)) {
+        String path = RequestPaths.applicationPath(request);
+        if (java.util.Set.of("/api/auth/login", "/api/auth/register", "/api/auth/refresh-token", "/api/auth/reset-password").contains(path)
+                || EXCLUDED_PATHS.stream().anyMatch(path::startsWith)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -43,6 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
+        try {
         final String jwt = authHeader.substring(7);
         final String username = tokenProvider.extractUsername(jwt);
 
@@ -53,7 +55,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+            } else {
+                throw new org.springframework.security.authentication.BadCredentialsException("Invalid access session");
             }
+        }
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException | org.springframework.security.core.AuthenticationException exception) {
+            SecurityContextHolder.clearContext();
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"status\":false,\"userMessage\":\"Phiên đăng nhập không hợp lệ hoặc đã hết hạn\"}");
+            return;
         }
         filterChain.doFilter(request, response);
     }

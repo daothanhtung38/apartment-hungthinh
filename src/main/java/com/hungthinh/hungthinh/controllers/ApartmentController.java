@@ -16,16 +16,33 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/admin/apartment")
+@RequestMapping({"/api/admin/apartment", "/api/apartments"})
 @Tag(name = "Apartment Management")
 @RequiredArgsConstructor
 public class ApartmentController extends ApiBaseController {
     private final IApartmentService apartmentService;
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','RESIDENT')")
     @GetMapping
-    public ResponseEntity<ApiResult<List<ApartmentGetResponse>>> getAllApartment() {
-        return executeApiResult(apartmentService::getApartments);
+    public ResponseEntity<ApiResult<com.hungthinh.hungthinh.models.global.PageResponse<ApartmentGetResponse>>> getAllApartment(
+            @RequestParam(required = false) String q, @RequestParam(required = false) String block,
+            @RequestParam(required = false) Integer floor,
+            @RequestParam(required = false) com.hungthinh.hungthinh.models.entities.enums.ApartmentStarus status,
+            org.springframework.data.domain.Pageable pageable) {
+        return executeApiResult(() -> apartmentService.searchApartments(q, block, floor, status, pageable));
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','RESIDENT')")
+    public ResponseEntity<ApiResult<ApartmentGetResponse>> detail(@PathVariable("id") UUID id) {
+        return executeApiResult(() -> apartmentService.getApartment(id));
+    }
+
+    @PatchMapping("/{id}/owner")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    public ResponseEntity<ApiResult<String>> transfer(@PathVariable("id") UUID id,
+            @Valid @RequestBody com.hungthinh.hungthinh.models.dtos.apartment.ApartmentTransferRequest request) {
+        return executeApiResult(() -> apartmentService.transfer(id, request));
     }
 
     @PreAuthorize("hasRole('ADMIN') or hasRole('MANAGER')")

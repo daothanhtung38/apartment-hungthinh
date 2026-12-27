@@ -9,7 +9,10 @@ import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
 
-public interface ApartmentRepository extends JpaRepository<Apartment, UUID> {
+public interface ApartmentRepository extends JpaRepository<Apartment, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Apartment> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Apartment a where a.id = :id")
+    Optional<Apartment> lockById(@Param("id") UUID id);
     @Query("""
             select a from Apartment a left join a.owner owner
             where owner.id = :userId

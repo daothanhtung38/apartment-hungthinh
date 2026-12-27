@@ -28,7 +28,8 @@ public class SecurityConfig {
     private final AuthenticationProvider authenticationProvider;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            org.springframework.beans.factory.ObjectProvider<com.hungthinh.hungthinh.redis.ApiRateLimitFilter> rateLimiter) throws Exception {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -38,6 +39,11 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
+                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
+                    response.setStatus(401);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"status\":false,\"userMessage\":\"Vui lòng đăng nhập\"}");
+                }))
 
                 .authorizeHttpRequests(auth -> auth
 
@@ -50,10 +56,11 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // Authentication
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/refresh-token", "/api/auth/reset-password").permitAll()
 
                         // Admin APIs
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/admin/apartments/*/residents").hasAnyRole("ADMIN", "MANAGER", "RESIDENT")
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "MANAGER")
 
                         // Các API còn lại
                         .anyRequest().authenticated()
@@ -66,6 +73,7 @@ public class SecurityConfig {
                         UsernamePasswordAuthenticationFilter.class
                 );
 
+        rateLimiter.ifAvailable(filter -> http.addFilterAfter(filter, JwtAuthenticationFilter.class));
         return http.build();
     }
 

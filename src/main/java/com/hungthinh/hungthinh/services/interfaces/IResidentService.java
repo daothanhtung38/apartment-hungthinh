@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.UUID;
 
 public interface IResidentService {
+    ApiResult<ResidentGetResponse> getResident(UUID id);
+    ApiResult<com.hungthinh.hungthinh.models.global.PageResponse<ResidentGetResponse>> searchResidents(String q, UUID apartmentId,
+            org.springframework.data.domain.Pageable pageable);
     ApiResult<String> linkResidentAccount(UUID residentId, ResidentAccountRequest request);
     ApiResult<List<ResidentGetResponse>> getAllResident();
 

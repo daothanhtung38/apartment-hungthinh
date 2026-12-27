@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/admin/users")
+@RequestMapping({"/api/admin/users", "/api/users"})
 @Tag(name = "User Management")
 @RequiredArgsConstructor
 public class UserController extends ApiBaseController {
@@ -23,19 +23,28 @@ public class UserController extends ApiBaseController {
 
     @PreAuthorize("hasRole('MANAGER') or hasRole('ADMIN')")
     @GetMapping
-    public ResponseEntity<ApiResult<List<UserGetsResponse>>> getAllUser() {
-        return executeApiResult(userService::getAllUser);
+    public ResponseEntity<ApiResult<com.hungthinh.hungthinh.models.global.PageResponse<UserGetsResponse>>> getAllUser(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) com.hungthinh.hungthinh.models.entities.enums.UserRole role,
+            org.springframework.data.domain.Pageable pageable) {
+        return executeApiResult(() -> userService.searchUsers(q, role, pageable));
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    public ResponseEntity<ApiResult<UserGetsResponse>> detail(@PathVariable("id") UUID id) {
+        return executeApiResult(() -> userService.getUser(id));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping()
-    public ResponseEntity<ApiResult<UUID>> createUser(@RequestBody UserCreateRequest request) {
+    public ResponseEntity<ApiResult<UUID>> createUser(@jakarta.validation.Valid @RequestBody UserCreateRequest request) {
         return executeApiResult(() -> userService.createUser(request));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResult<String>> updateUser(@PathVariable("id") UUID userId, @RequestBody UserUpdateRequest request) {
+    public ResponseEntity<ApiResult<String>> updateUser(@PathVariable("id") UUID userId, @jakarta.validation.Valid @RequestBody UserUpdateRequest request) {
         return executeApiResult(() -> userService.updateUser(userId, request));
     }
 

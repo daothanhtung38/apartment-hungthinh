@@ -10,7 +10,7 @@ import java.time.LocalDate;
 
 
 @Entity
-@Table(name = "invoices")
+@Table(name = "invoices", uniqueConstraints = @UniqueConstraint(name = "uk_invoice_apartment_period", columnNames = {"apartment_id", "month", "year"}))
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class Invoice extends BaseEntity {

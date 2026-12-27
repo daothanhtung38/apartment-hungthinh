@@ -1,5 +1,7 @@
 package com.hungthinh.hungthinh.services.implement;
 
+import com.hungthinh.hungthinh.redis.InvalidateCaches;
+
 import com.hungthinh.hungthinh.exceptions.UserMessageException;
 import com.hungthinh.hungthinh.mapper.VoteMapper;
 import com.hungthinh.hungthinh.models.dtos.vote.*;
@@ -40,9 +42,11 @@ public class VoteService implements IVoteService {
     private final UserRepository userRepository;
     private final VoteMapper voteMapper;
     private final Clock deviceClock;
+    private final com.hungthinh.hungthinh.redis.RedisDataCache cache;
 
     @Override
     @Transactional
+    @InvalidateCaches({"votes"})
     public ApiResult<UUID> createVote(VoteCreateRequest request) {
         User creator = requireManagement();
         List<String> options = validateDraft(request);
@@ -56,6 +60,7 @@ public class VoteService implements IVoteService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"votes"})
     public ApiResult<String> updateDraft(UUID id, VoteCreateRequest request) {
         requireManagement();
         List<String> options = validateDraft(request);
@@ -70,6 +75,7 @@ public class VoteService implements IVoteService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"votes"})
     public ApiResult<String> deleteDraft(UUID id) {
         requireManagement();
         Vote vote = lockVote(id);
@@ -81,6 +87,7 @@ public class VoteService implements IVoteService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"votes"})
     public ApiResult<String> updateStatus(UUID id, VoteStatusUpdateRequest request) {
         requireManagement();
         if (request == null || request.getStatus() == null) {
@@ -128,6 +135,7 @@ public class VoteService implements IVoteService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"votes"})
     public ApiResult<UUID> castVote(UUID id, VoteCastRequest request) {
         User voter = requireResident();
         if (request == null || request.getApartmentId() == null) {
@@ -196,6 +204,8 @@ public class VoteService implements IVoteService {
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ApiResult<VoteResultResponse> getResults(UUID id) {
+        // Capture the generation before the first database read in this repeatable-read transaction.
+        var ticket = cache.snapshot("votes");
         User actor = currentUser();
         Vote vote = findVote(id);
         requireVisible(actor, vote);
@@ -203,20 +213,22 @@ public class VoteService implements IVoteService {
         if (!isManagement(actor) && status != VoteStatus.COMPLETED) {
             throw new AccessDeniedException("Cư dân chỉ xem kết quả khi biểu quyết hoàn thành");
         }
-        long totalBallots = recordRepository.countByVoteId(id);
-        Map<UUID, Long> counts = recordRepository.countOptions(id).stream()
-                .collect(Collectors.toMap(VoteRecordRepository.OptionCount::getOptionId, VoteRecordRepository.OptionCount::getVoteCount));
-        List<VoteOptionResultResponse> results = vote.getOptions().stream().sorted(optionOrder()).map(option -> {
-            long count = counts.getOrDefault(option.getId(), 0L);
-            BigDecimal percentage = totalBallots == 0 ? BigDecimal.ZERO.setScale(2)
-                    : BigDecimal.valueOf(count).multiply(BigDecimal.valueOf(100))
-                        .divide(BigDecimal.valueOf(totalBallots), 2, RoundingMode.HALF_UP);
-            return new VoteOptionResultResponse(option.getId(), option.getOptionText(), option.getDisplayOrder(),
-                    optionValue(vote, option), count, percentage);
-        }).toList();
-        long totalSelections = results.stream().mapToLong(VoteOptionResultResponse::voteCount).sum();
-        return ApiResult.success(new VoteResultResponse(id, vote.getTitle(), vote.getVoteType(), status,
-                totalBallots, totalSelections, results), "Lấy kết quả biểu quyết thành công");
+        return ApiResult.success(cache.getOrLoad(ticket, cache.key(id, status), VoteResultResponse.class,
+                cache.voteTtl(status == VoteStatus.ACTIVE), () -> {
+            long totalBallots = recordRepository.countByVoteId(id);
+            Map<UUID, Long> counts = recordRepository.countOptions(id).stream()
+                    .collect(Collectors.toMap(VoteRecordRepository.OptionCount::getOptionId, VoteRecordRepository.OptionCount::getVoteCount));
+            List<VoteOptionResultResponse> results = vote.getOptions().stream().sorted(optionOrder()).map(option -> {
+                long count = counts.getOrDefault(option.getId(), 0L);
+                BigDecimal percentage = totalBallots == 0 ? BigDecimal.ZERO.setScale(2)
+                        : BigDecimal.valueOf(count).multiply(BigDecimal.valueOf(100))
+                            .divide(BigDecimal.valueOf(totalBallots), 2, RoundingMode.HALF_UP);
+                return new VoteOptionResultResponse(option.getId(), option.getOptionText(), option.getDisplayOrder(),
+                        optionValue(vote, option), count, percentage);
+            }).toList();
+            long totalSelections = results.stream().mapToLong(VoteOptionResultResponse::voteCount).sum();
+            return new VoteResultResponse(id, vote.getTitle(), vote.getVoteType(), status, totalBallots, totalSelections, results);
+        }), "Lấy kết quả biểu quyết thành công");
     }
 
     @Override

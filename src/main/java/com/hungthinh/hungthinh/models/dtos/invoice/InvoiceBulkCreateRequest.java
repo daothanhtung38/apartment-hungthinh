@@ -16,9 +16,11 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class InvoiceBulkCreateRequest {
     @NotNull(message = "Vui lòng chọn tháng")
+    @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(12)
     private Integer month;
 
     @NotNull(message = "Vui lòng chọn năm")
+    @jakarta.validation.constraints.Min(1900) @jakarta.validation.constraints.Max(9999)
     private Integer year;
 
     @Builder.Default

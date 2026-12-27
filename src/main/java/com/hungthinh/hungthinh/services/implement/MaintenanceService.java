@@ -1,5 +1,7 @@
 package com.hungthinh.hungthinh.services.implement;
 
+import com.hungthinh.hungthinh.redis.InvalidateCaches;
+
 import com.hungthinh.hungthinh.exceptions.UserMessageException;
 import com.hungthinh.hungthinh.mapper.MaintenanceMapper;
 import com.hungthinh.hungthinh.models.dtos.maintenance.*;
@@ -43,6 +45,7 @@ public class MaintenanceService implements IMaintenanceService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"financial"})
     public ApiResult<UUID> createMaintenance(MaintenanceCreateRequest request) {
         requireManager();
         if (request == null || request.getDeviceId() == null) {
@@ -94,6 +97,7 @@ public class MaintenanceService implements IMaintenanceService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"financial"})
     public ApiResult<String> updateMaintenance(UUID id, MaintenanceUpdateRequest request) {
         requireManager();
         if (request == null) {
@@ -114,6 +118,7 @@ public class MaintenanceService implements IMaintenanceService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"financial"})
     public ApiResult<String> assignTechnician(UUID id, MaintenanceAssignRequest request) {
         requireManager();
         if (request == null || request.getTechnicianId() == null) {
@@ -128,6 +133,7 @@ public class MaintenanceService implements IMaintenanceService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"financial"})
     public ApiResult<String> updateStatus(UUID id, MaintenanceStatusUpdateRequest request) {
         User actor = currentUser();
         if (request == null || request.getStatus() == null) {
@@ -188,6 +194,7 @@ public class MaintenanceService implements IMaintenanceService {
 
     @Override
     @Transactional
+    @InvalidateCaches({"financial"})
     public ApiResult<String> updateCost(UUID id, MaintenanceCostUpdateRequest request) {
         requireManager();
         BigDecimal cost = validateCost(request == null ? null : request.getCost());

@@ -10,6 +10,10 @@ import java.util.List;
 import java.util.UUID;
 
 public interface IInvoiceService {
+    ApiResult<com.hungthinh.hungthinh.models.dtos.invoice.InvoiceDetailResponse> getInvoice(UUID id);
+    ApiResult<String> cancelInvoice(UUID id);
+    ApiResult<com.hungthinh.hungthinh.models.global.PageResponse<InvoiceGetsResponse>> searchInvoices(String q, String status,
+            Integer month, Integer year, UUID apartmentId, org.springframework.data.domain.Pageable pageable);
     ApiResult<UUID> createInvoice(InvoiceCreateRequest request);
 
     ApiResult<String> createBulkInvoice(InvoiceBulkCreateRequest request);

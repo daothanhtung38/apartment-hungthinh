@@ -1,0 +1,1226 @@
+[
+  {
+    "id": "overview",
+    "title": "Tổng quan vận hành",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "apartments",
+    "title": "Quản lý căn hộ",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "apartment-detail",
+    "title": "Chi tiết căn hộ A-1208",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "apartment-form",
+    "title": "Thêm / chỉnh sửa căn hộ",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "transfer",
+    "title": "Xác nhận đổi chủ",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "residents",
+    "title": "Quản lý cư dân",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-detail",
+    "title": "Hồ sơ cư dân",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-form",
+    "title": "Thông tin cư dân",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "link-account",
+    "title": "Liên kết tài khoản cư dân",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "invoices",
+    "title": "Hóa đơn & thu phí",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "invoice-detail",
+    "title": "Chi tiết hóa đơn",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "invoice-form",
+    "title": "Tạo hóa đơn",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "payment-form",
+    "title": "Ghi nhận khoản thu",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "financial",
+    "title": "Báo cáo tài chính",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "devices",
+    "title": "Thiết bị",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "device-detail",
+    "title": "Thang máy A-01",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "device-form",
+    "title": "Thêm thiết bị",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "maintenance",
+    "title": "Bảo trì thiết bị",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "maintenance-detail",
+    "title": "Chi tiết bảo trì",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "maintenance-form",
+    "title": "Lập lịch bảo trì",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "maintenance-assignment",
+    "title": "Phân công bảo trì",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "maintenance-complete",
+    "title": "Hoàn thành bảo trì",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "feedback",
+    "title": "Phản ánh cư dân",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "feedback-detail",
+    "title": "Chi tiết phản ánh",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "feedback-assignment",
+    "title": "Phân công xử lý phản ánh",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "feedback-response",
+    "title": "Cập nhật phản hồi",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "feedback-resolve",
+    "title": "Cập nhật trạng thái phản ánh",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "notifications",
+    "title": "Thông báo",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "notification-detail",
+    "title": "Chi tiết thông báo",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "notification-compose",
+    "title": "Soạn thông báo",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "events",
+    "title": "Lịch sự kiện",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "event-detail",
+    "title": "Chi tiết sự kiện",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "event-form",
+    "title": "Tạo sự kiện",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "votes",
+    "title": "Biểu quyết cư dân",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "vote-editor",
+    "title": "Tạo cuộc biểu quyết",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "vote-draft",
+    "title": "Công bố biểu quyết",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "vote-results",
+    "title": "Kết quả biểu quyết",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "vote-close",
+    "title": "Đóng biểu quyết",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accounts",
+    "title": "Tài khoản hệ thống",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "account-form",
+    "title": "Thêm tài khoản",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "reset-token",
+    "title": "Cấp mã khôi phục",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "reset-token-result",
+    "title": "Mã khôi phục đã tạo",
+    "role": "admin",
+    "section": "Quản trị",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "login",
+    "title": "Chào mừng trở lại",
+    "role": "admin",
+    "section": "Xác thực",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "register",
+    "title": "Tạo tài khoản cư dân",
+    "role": "admin",
+    "section": "Xác thực",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "registration-done",
+    "title": "Đăng ký thành công",
+    "role": "admin",
+    "section": "Xác thực",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "forgot-password",
+    "title": "Khôi phục mật khẩu",
+    "role": "admin",
+    "section": "Xác thực",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "profile",
+    "title": "Tài khoản cá nhân",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-profile",
+    "title": "Tài khoản cá nhân",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-home",
+    "title": "Không gian cư dân",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-members",
+    "title": "Căn hộ & thành viên",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-invoices",
+    "title": "Hóa đơn của tôi",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-invoice-detail",
+    "title": "Hóa đơn của tôi — chi tiết",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-qr",
+    "title": "Hướng dẫn chuyển khoản",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-feedback",
+    "title": "Phản ánh của tôi",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-feedback-detail",
+    "title": "Chi tiết phản ánh",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-feedback-create",
+    "title": "Gửi phản ánh",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-notifications",
+    "title": "Thông báo",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-notification-detail",
+    "title": "Chi tiết thông báo",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-events",
+    "title": "Lịch sự kiện",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-event-detail",
+    "title": "Chi tiết sự kiện",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-vote",
+    "title": "Biểu quyết cộng đồng",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-vote-confirm",
+    "title": "Xác nhận bỏ phiếu",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-vote-done",
+    "title": "Đã ghi nhận phiếu",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-invoices",
+    "title": "Hóa đơn & thu phí",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-invoice-detail",
+    "title": "Chi tiết hóa đơn",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-feedback",
+    "title": "Phản ánh cư dân",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-feedback-detail",
+    "title": "Chi tiết phản ánh",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-events",
+    "title": "Lịch sự kiện",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-event-detail",
+    "title": "Chi tiết sự kiện",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-devices",
+    "title": "Thiết bị",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-maintenance-detail",
+    "title": "Chi tiết bảo trì",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-complete",
+    "title": "Hoàn thành bảo trì",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-feedback",
+    "title": "Phản ánh cư dân",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-feedback-detail",
+    "title": "Chi tiết phản ánh",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-events",
+    "title": "Lịch sự kiện",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-event-detail",
+    "title": "Chi tiết sự kiện",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-home",
+    "title": "Công việc của tôi",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-home",
+    "title": "Công việc kế toán",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-payment-form",
+    "title": "Kế toán · Ghi nhận khoản thu",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-feedback-response",
+    "title": "Kế toán · Cập nhật phản hồi",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-feedback-resolve",
+    "title": "Kế toán · Cập nhật trạng thái phản ánh",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "accountant-profile",
+    "title": "Tài khoản cá nhân",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-feedback-response",
+    "title": "Kỹ thuật viên · Cập nhật phản hồi",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-feedback-resolve",
+    "title": "Kỹ thuật viên · Cập nhật trạng thái phản ánh",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-profile",
+    "title": "Tài khoản cá nhân",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "technician-device-detail",
+    "title": "Kỹ thuật viên · Thang máy A-01",
+    "role": "technician",
+    "section": "Kỹ thuật viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-home",
+    "title": "Quản lý · Tổng quan vận hành",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-apartments",
+    "title": "Quản lý · Quản lý căn hộ",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-apartment-detail",
+    "title": "Quản lý · Chi tiết căn hộ A-1208",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-apartment-form",
+    "title": "Quản lý · Thêm / chỉnh sửa căn hộ",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-transfer",
+    "title": "Quản lý · Xác nhận đổi chủ",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-residents",
+    "title": "Quản lý · Quản lý cư dân",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-resident-detail",
+    "title": "Quản lý · Hồ sơ cư dân",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-resident-form",
+    "title": "Quản lý · Thông tin cư dân",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-link-account",
+    "title": "Quản lý · Liên kết tài khoản cư dân",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-invoices",
+    "title": "Quản lý · Hóa đơn & thu phí",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-invoice-detail",
+    "title": "Quản lý · Chi tiết hóa đơn",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-devices",
+    "title": "Quản lý · Thiết bị",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-device-detail",
+    "title": "Quản lý · Thang máy A-01",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-device-form",
+    "title": "Quản lý · Thêm thiết bị",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-maintenance",
+    "title": "Quản lý · Bảo trì thiết bị",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-maintenance-detail",
+    "title": "Quản lý · Chi tiết bảo trì",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-maintenance-form",
+    "title": "Quản lý · Lập lịch bảo trì",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-maintenance-assignment",
+    "title": "Quản lý · Phân công bảo trì",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-maintenance-complete",
+    "title": "Quản lý · Hoàn thành bảo trì",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-feedback",
+    "title": "Quản lý · Phản ánh cư dân",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-feedback-detail",
+    "title": "Quản lý · Chi tiết phản ánh",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-feedback-assignment",
+    "title": "Quản lý · Phân công xử lý phản ánh",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-feedback-response",
+    "title": "Quản lý · Cập nhật phản hồi",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-feedback-resolve",
+    "title": "Quản lý · Cập nhật trạng thái phản ánh",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-notifications",
+    "title": "Quản lý · Thông báo",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-notification-detail",
+    "title": "Quản lý · Chi tiết thông báo",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-notification-compose",
+    "title": "Quản lý · Soạn thông báo",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-events",
+    "title": "Quản lý · Lịch sự kiện",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-event-detail",
+    "title": "Quản lý · Chi tiết sự kiện",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-event-form",
+    "title": "Quản lý · Tạo sự kiện",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-votes",
+    "title": "Quản lý · Biểu quyết cư dân",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-vote-editor",
+    "title": "Quản lý · Tạo cuộc biểu quyết",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-vote-draft",
+    "title": "Quản lý · Công bố biểu quyết",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-vote-results",
+    "title": "Quản lý · Kết quả biểu quyết",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-vote-close",
+    "title": "Quản lý · Đóng biểu quyết",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-accounts",
+    "title": "Quản lý · Tài khoản hệ thống",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "manager-profile",
+    "title": "Tài khoản cá nhân",
+    "role": "manager",
+    "section": "Quản lý",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "mobile-home",
+    "title": "Chào Minh Anh,",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-invoices",
+    "title": "Hóa đơn của tôi",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-invoice-detail",
+    "title": "Hóa đơn tháng 12",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-qr",
+    "title": "Chuyển khoản",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-feedback",
+    "title": "Phản ánh của tôi",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-feedback-create",
+    "title": "Gửi phản ánh",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-feedback-detail",
+    "title": "Chi tiết phản ánh",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-vote",
+    "title": "Biểu quyết",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-vote-confirm",
+    "title": "Xác nhận bỏ phiếu",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-vote-done",
+    "title": "Đã ghi nhận phiếu",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-notification",
+    "title": "Thông báo",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-profile",
+    "title": "Tài khoản",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "mobile-password",
+    "title": "Đổi mật khẩu",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "empty",
+    "title": "Chưa có dữ liệu",
+    "role": "admin",
+    "section": "Trạng thái",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "forbidden",
+    "title": "Bạn không có quyền truy cập",
+    "role": "admin",
+    "section": "Trạng thái",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "rate-limit",
+    "title": "Bạn thao tác hơi nhanh",
+    "role": "admin",
+    "section": "Trạng thái",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "unavailable",
+    "title": "Dịch vụ tạm gián đoạn",
+    "role": "admin",
+    "section": "Trạng thái",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "financial-year",
+    "title": "Báo cáo tài chính năm",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "financial-debt",
+    "title": "Báo cáo công nợ theo block",
+    "role": "accountant",
+    "section": "Kế toán",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "admin-financial",
+    "title": "Quản trị viên · Báo cáo tài chính",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "admin-financial-year",
+    "title": "Quản trị viên · Báo cáo tài chính năm",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "admin-financial-debt",
+    "title": "Quản trị viên · Báo cáo công nợ theo block",
+    "role": "admin",
+    "section": "Quản trị viên",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "staff-login",
+    "title": "Đăng nhập nhân sự",
+    "role": "admin",
+    "section": "Nhân sự",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "staff-forgot-password",
+    "title": "Khôi phục mật khẩu",
+    "role": "admin",
+    "section": "Nhân sự",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-vote-confirm-2",
+    "title": "Xác nhận bỏ phiếu · Phương án 2",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-vote-done-2",
+    "title": "Đã ghi nhận phiếu · Phương án 2",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "mobile-vote-confirm-2",
+    "title": "Xác nhận bỏ phiếu · Phương án 2",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  },
+  {
+    "id": "resident-vote-confirm-3",
+    "title": "Xác nhận bỏ phiếu · Phương án 3",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "resident-vote-done-3",
+    "title": "Đã ghi nhận phiếu · Phương án 3",
+    "role": "resident",
+    "section": "Cư dân",
+    "width": 1440,
+    "height": 1024
+  },
+  {
+    "id": "mobile-vote-confirm-3",
+    "title": "Xác nhận bỏ phiếu · Phương án 3",
+    "role": "resident",
+    "section": "Mobile",
+    "width": 390,
+    "height": 844
+  }
+]

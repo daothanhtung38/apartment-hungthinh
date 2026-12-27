@@ -13,6 +13,23 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResult<String>> handleUnsupportedMethod(org.springframework.web.HttpRequestMethodNotSupportedException ex) {
+        var response = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED);
+        if (ex.getSupportedHttpMethods() != null) {
+            response.allow(ex.getSupportedHttpMethods().toArray(org.springframework.http.HttpMethod[]::new));
+        }
+        return response.body(ApiResult.fail("Phương thức HTTP không được hỗ trợ cho API này"));
+    }
+
+    @ExceptionHandler({org.springframework.web.bind.MethodArgumentNotValidException.class,
+            org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class})
+    public ResponseEntity<ApiResult<String>> handleInvalidRequest(Exception ex) {
+        return ResponseEntity.badRequest().body(ApiResult.fail("Dữ liệu yêu cầu không hợp lệ"));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResult<String>> handleAccessDeniedException(AccessDeniedException ex) {
         return ResponseEntity
@@ -46,7 +63,6 @@ public class GlobalExceptionHandler {
         ex.printStackTrace();
         ApiResult<Object> result = new ApiResult<>();
         result.setUserMessage("Lỗi hệ thống, vui lòng thử lại sau.");
-        result.setInternalMessage(ex.getMessage());
         return ResponseEntity.internalServerError().body(result);
     }
 }

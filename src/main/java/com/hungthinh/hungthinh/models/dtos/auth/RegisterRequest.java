@@ -10,6 +10,6 @@ public class RegisterRequest {
     @Size(min = 4, max = 50, message = "Tên đăng nhập từ 4 đến 50 ký tự")
     private String username;
     @NotBlank(message = "Mật khẩu không được để trống")
-    @Size(min = 6, message = "Mật khẩu tối thiểu 6 ký tự")
+    @Size(min = 8, max = 72, message = "Mật khẩu từ 8 đến 72 ký tự, tối đa 72 byte UTF-8")
     private String password;
 }

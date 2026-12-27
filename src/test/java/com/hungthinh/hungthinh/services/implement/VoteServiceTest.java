@@ -356,7 +356,7 @@ class VoteServiceTest {
     }
 
     private VoteService service(Clock clock) {
-        return new VoteService(votes, options, records, apartments, residents, users, Mappers.getMapper(VoteMapper.class), clock);
+        return new VoteService(votes, options, records, apartments, residents, users, Mappers.getMapper(VoteMapper.class), clock, com.hungthinh.hungthinh.redis.RedisDataCache.disabled());
     }
 
     private Vote locked(VoteType type, VoteStatus status) {

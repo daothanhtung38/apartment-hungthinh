@@ -18,11 +18,14 @@ public abstract class ApiBaseController {
             return ResponseEntity.badRequest().body(ApiResult.fail(ex.getMessage()));
         } catch (AccessDeniedException ex) {
             throw ex;
+        } catch (org.springframework.security.core.AuthenticationException ex) {
+            throw ex;
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            return ResponseEntity.status(409).body(ApiResult.fail("Dữ liệu bị trùng hoặc đang được tham chiếu; vui lòng kiểm tra lại"));
         } catch (Exception ex) {
             ApiResult<T> error = new ApiResult<>();
             error.setStatus(false);
             error.setUserMessage("Đã xảy ra lỗi.");
-            error.setInternalMessage(ex.getMessage());
             return ResponseEntity.internalServerError().body(error);
         }
     }

@@ -20,8 +20,8 @@ import java.util.List;
 public class PaymentController extends ApiBaseController {
     private final IPaymentService paymentService;
 
-    @PreAuthorize("hashRole('Admin') or hashRole(''MANAGER)")
-    @PostMapping("admin-accountant-resident/invoices/{invoiceNumber}/payment")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    @PostMapping({"admin-accountant-resident/invoices/{invoiceNumber}/payment", "invoices/{invoiceNumber}/payments"})
     public ResponseEntity<ApiResult<String>> processInvoicePayment(
             @PathVariable String invoiceNumber,
             @Valid @RequestBody InvoicePaymentRequest request
@@ -29,10 +29,17 @@ public class PaymentController extends ApiBaseController {
         return executeApiResult(() -> paymentService.processInvoicePayment(invoiceNumber, request));
     }
 
-    @PreAuthorize("hashRole('Admin') or hashRole(''MANAGER)")
-    @PostMapping("admin-accountant-resident/payments/apartment/{apartmentNumber}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','ACCOUNTANT','RESIDENT')")
+    @GetMapping("admin-accountant-resident/payments/apartment/{apartmentNumber}")
     public ResponseEntity<ApiResult<List<PaymentGetsResponse>>> getPaymentByApartment(@PathVariable String apartmentNumber) {
         return executeApiResult(() -> paymentService.getPaymentsByApartment(apartmentNumber));
+    }
+
+    @GetMapping("invoices/{invoiceNumber}/vietqr")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','ACCOUNTANT','RESIDENT')")
+    public ResponseEntity<ApiResult<com.hungthinh.hungthinh.models.dtos.payment.VietQrResponse>> vietqr(
+            @PathVariable("invoiceNumber") String number, @RequestParam(required = false) java.math.BigDecimal amount) {
+        return executeApiResult(() -> paymentService.getVietQr(number, amount));
     }
 
     @GetMapping("admin-accountant-resident/payments/invoice/{invoiceNumber}")

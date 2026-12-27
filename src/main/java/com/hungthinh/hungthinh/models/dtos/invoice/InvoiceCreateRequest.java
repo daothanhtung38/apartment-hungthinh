@@ -2,7 +2,7 @@ package com.hungthinh.hungthinh.models.dtos.invoice;
 
 
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,28 +20,30 @@ public class InvoiceCreateRequest {
     private String apartmentNumber;
 
     @NotNull(message = "Vui lòng chọn tháng")
+    @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(12)
     private Integer month;
 
     @NotNull(message = "Vui lòng chọn năm")
+    @jakarta.validation.constraints.Min(1900) @jakarta.validation.constraints.Max(9999)
     private Integer year;
 
-    @Positive(message = "Phí quản lý phải lớn hơn 0")
+    @PositiveOrZero(message = "Phí quản lý không được âm")
     @Builder.Default
     private BigDecimal managementFee = BigDecimal.ZERO;
 
-    @Positive(message = "Phí nước phải lớn hơn 0")
+    @PositiveOrZero(message = "Phí nước không được âm")
     @Builder.Default
     private BigDecimal waterFee = BigDecimal.ZERO;
 
-    @Positive(message = "Phí điện phải lớn hơn 0")
+    @PositiveOrZero(message = "Phí điện không được âm")
     @Builder.Default
     private BigDecimal electricityFee = BigDecimal.ZERO;
 
-    @Positive(message = "Phí gửi xe phải lớn hơn 0")
+    @PositiveOrZero(message = "Phí gửi xe không được âm")
     @Builder.Default
     private BigDecimal parkingFee = BigDecimal.ZERO;
 
-    @Positive(message = "Phí khác phải lớn hơn 0")
+    @PositiveOrZero(message = "Phí khác không được âm")
     @Builder.Default
     private BigDecimal otherFee = BigDecimal.ZERO;
 

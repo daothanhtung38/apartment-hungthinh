@@ -51,6 +51,7 @@ public class FinancialService implements IFinancialService {
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
     private final MaintenanceRepository maintenanceRepository;
+    private final com.hungthinh.hungthinh.redis.RedisDataCache cache;
 
     @Override
     public ApiResult<FinancialReportResponse> generateFinancialReport(FinancialReportRequest request) {
@@ -65,46 +66,51 @@ public class FinancialService implements IFinancialService {
         String block = normalizeBlock(request.getBlock());
         LocalDate today = LocalDate.now();
         LocalDate start = YearMonth.of(request.getYear(), request.getMonth()).atDay(1);
-        List<Invoice> invoices = invoiceRepository.findForFinancialReport(
-                request.getMonth(), request.getYear(), block, InvoiceStatus.CANCELLED);
-        List<InvoiceBalance> balances = calculateBalances(invoices, today);
-        BigDecimal expense = block == null
-                ? sumKnownCosts(loadMaintenances(start, start.plusMonths(1)))
-                : null;
+        return ApiResult.success(cache.getOrLoad("financial", cache.key("monthly", request.getYear(), request.getMonth(), block, today),
+                FinancialReportResponse.class, cache.financialTtl(), () -> {
+            List<Invoice> invoices = invoiceRepository.findForFinancialReport(
+                    request.getMonth(), request.getYear(), block, InvoiceStatus.CANCELLED);
+            List<InvoiceBalance> balances = calculateBalances(invoices, today);
+            BigDecimal expense = block == null
+                    ? sumKnownCosts(loadMaintenances(start, start.plusMonths(1)))
+                    : null;
 
-        FinancialReportResponse report = buildMonthlyReport(
-                request.getMonth(), request.getYear(), block, balances, expense);
-        return ApiResult.success(report, "Lấy báo cáo tài chính tháng thành công");
+            return buildMonthlyReport(
+                    request.getMonth(), request.getYear(), block, balances, expense);
+        }), "Lấy báo cáo tài chính tháng thành công");
     }
 
     @Override
     public ApiResult<OutstandingReportResponse> getOutstandingReport(String block) {
         String normalizedBlock = normalizeBlock(block);
         LocalDate today = LocalDate.now();
-        List<Invoice> invoices = invoiceRepository.findForFinancialReport(
-                null, null, normalizedBlock, InvoiceStatus.CANCELLED);
+        return ApiResult.success(cache.getOrLoad("financial", cache.key("outstanding", normalizedBlock, today),
+                OutstandingReportResponse.class, cache.financialTtl(), () -> {
+            List<Invoice> invoices = invoiceRepository.findForFinancialReport(
+                    null, null, normalizedBlock, InvoiceStatus.CANCELLED);
 
-        List<OutstandingReportResponse.OutstandingDetail> details = calculateBalances(invoices, today)
-                .stream()
-                .filter(balance -> balance.outstandingAmount().signum() > 0)
-                .map(balance -> toOutstandingDetail(balance, today))
-                .sorted(Comparator
-                        .comparing(OutstandingReportResponse.OutstandingDetail::getOverdueDays,
-                                Comparator.reverseOrder())
-                        .thenComparing(OutstandingReportResponse.OutstandingDetail::getDueDate,
-                                Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(OutstandingReportResponse.OutstandingDetail::getInvoiceNumber))
-                .toList();
+            List<OutstandingReportResponse.OutstandingDetail> details = calculateBalances(invoices, today)
+                    .stream()
+                    .filter(balance -> balance.outstandingAmount().signum() > 0)
+                    .map(balance -> toOutstandingDetail(balance, today))
+                    .sorted(Comparator
+                            .comparing(OutstandingReportResponse.OutstandingDetail::getOverdueDays,
+                                    Comparator.reverseOrder())
+                            .thenComparing(OutstandingReportResponse.OutstandingDetail::getDueDate,
+                                    Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(OutstandingReportResponse.OutstandingDetail::getInvoiceNumber))
+                    .toList();
 
-        OutstandingReportResponse report = OutstandingReportResponse.builder()
-                .totalOutstanding(sum(details,
-                        OutstandingReportResponse.OutstandingDetail::getOutstandingAmount))
-                .totalOverdueInvoices((int) details.stream()
-                        .filter(detail -> detail.getOverdueDays() > 0)
-                        .count())
-                .outstandingDetails(details)
-                .build();
-        return ApiResult.success(report, "Lấy báo cáo công nợ thành công");
+            OutstandingReportResponse report = OutstandingReportResponse.builder()
+                    .totalOutstanding(sum(details,
+                            OutstandingReportResponse.OutstandingDetail::getOutstandingAmount))
+                    .totalOverdueInvoices((int) details.stream()
+                            .filter(detail -> detail.getOverdueDays() > 0)
+                            .count())
+                    .outstandingDetails(details)
+                    .build();
+            return report;
+        }), "Lấy báo cáo công nợ thành công");
     }
 
     @Override
@@ -112,71 +118,74 @@ public class FinancialService implements IFinancialService {
         validateYear(year);
         String normalizedBlock = normalizeBlock(block);
         LocalDate today = LocalDate.now();
-        List<Invoice> invoices = invoiceRepository.findForFinancialReport(
-                null, year, normalizedBlock, InvoiceStatus.CANCELLED);
+        return ApiResult.success(cache.getOrLoad("financial", cache.key("yearly", year, normalizedBlock, today),
+                YearlyFinancialReportResponse.class, cache.financialTtl(), () -> {
+            List<Invoice> invoices = invoiceRepository.findForFinancialReport(
+                    null, year, normalizedBlock, InvoiceStatus.CANCELLED);
 
-        // Load the whole year once instead of querying invoices/payments 12 times.
-        Map<Integer, List<InvoiceBalance>> balancesByMonth = calculateBalances(invoices, today)
-                .stream()
-                .collect(Collectors.groupingBy(balance -> balance.invoice().getMonth()));
-        LocalDate start = LocalDate.of(year, 1, 1);
-        Map<Integer, List<Maintenance>> maintenancesByMonth = normalizedBlock == null
-                ? loadMaintenances(start, start.plusYears(1)).stream()
-                    .collect(Collectors.groupingBy(maintenance -> maintenance.getCompletedDate().getMonthValue()))
-                : Map.of();
+            // Load the whole year once instead of querying invoices/payments 12 times.
+            Map<Integer, List<InvoiceBalance>> balancesByMonth = calculateBalances(invoices, today)
+                    .stream()
+                    .collect(Collectors.groupingBy(balance -> balance.invoice().getMonth()));
+            LocalDate start = LocalDate.of(year, 1, 1);
+            Map<Integer, List<Maintenance>> maintenancesByMonth = normalizedBlock == null
+                    ? loadMaintenances(start, start.plusYears(1)).stream()
+                        .collect(Collectors.groupingBy(maintenance -> maintenance.getCompletedDate().getMonthValue()))
+                    : Map.of();
 
-        List<FinancialReportResponse> months = new ArrayList<>(12);
-        FinancialReportResponse bestMonth = null;
-        FinancialReportResponse worstMonth = null;
-        for (int month = 1; month <= 12; month++) {
-            BigDecimal expense = normalizedBlock == null
-                    ? sumKnownCosts(maintenancesByMonth.getOrDefault(month, List.of()))
-                    : null;
-            FinancialReportResponse monthly = buildMonthlyReport(month, year, normalizedBlock,
-                    balancesByMonth.getOrDefault(month, List.of()), expense);
-            months.add(monthly);
+            List<FinancialReportResponse> months = new ArrayList<>(12);
+            FinancialReportResponse bestMonth = null;
+            FinancialReportResponse worstMonth = null;
+            for (int month = 1; month <= 12; month++) {
+                BigDecimal expense = normalizedBlock == null
+                        ? sumKnownCosts(maintenancesByMonth.getOrDefault(month, List.of()))
+                        : null;
+                FinancialReportResponse monthly = buildMonthlyReport(month, year, normalizedBlock,
+                        balancesByMonth.getOrDefault(month, List.of()), expense);
+                months.add(monthly);
 
-            // Empty months do not compete for best/worst. Ties keep the earlier month.
-            if (monthly.getTotalInvoices() > 0) {
-                if (bestMonth == null || monthly.getTotalRevenue().compareTo(bestMonth.getTotalRevenue()) > 0) {
-                    bestMonth = monthly;
-                }
-                if (worstMonth == null || monthly.getTotalRevenue().compareTo(worstMonth.getTotalRevenue()) < 0) {
-                    worstMonth = monthly;
+                // Empty months do not compete for best/worst. Ties keep the earlier month.
+                if (monthly.getTotalInvoices() > 0) {
+                    if (bestMonth == null || monthly.getTotalRevenue().compareTo(bestMonth.getTotalRevenue()) > 0) {
+                        bestMonth = monthly;
+                    }
+                    if (worstMonth == null || monthly.getTotalRevenue().compareTo(worstMonth.getTotalRevenue()) < 0) {
+                        worstMonth = monthly;
+                    }
                 }
             }
-        }
 
-        BigDecimal revenue = sum(months, FinancialReportResponse::getTotalRevenue);
-        BigDecimal outstanding = sum(months, FinancialReportResponse::getTotalOutstanding);
-        BigDecimal expense = months.stream().anyMatch(month -> month.getTotalExpense() == null)
-                ? null : sum(months, FinancialReportResponse::getTotalExpense);
-        // Outstanding is clamped per invoice, so overpayments on one invoice
-        // cannot mask debt on another or push the collection rate above 100%.
-        BigDecimal collectionRate = revenue.signum() == 0
-                ? BigDecimal.ZERO.setScale(2)
-                : revenue.subtract(outstanding).multiply(HUNDRED)
-                    .divide(revenue, 2, RoundingMode.HALF_UP);
+            BigDecimal revenue = sum(months, FinancialReportResponse::getTotalRevenue);
+            BigDecimal outstanding = sum(months, FinancialReportResponse::getTotalOutstanding);
+            BigDecimal expense = months.stream().anyMatch(month -> month.getTotalExpense() == null)
+                    ? null : sum(months, FinancialReportResponse::getTotalExpense);
+            // Outstanding is clamped per invoice, so overpayments on one invoice
+            // cannot mask debt on another or push the collection rate above 100%.
+            BigDecimal collectionRate = revenue.signum() == 0
+                    ? BigDecimal.ZERO.setScale(2)
+                    : revenue.subtract(outstanding).multiply(HUNDRED)
+                        .divide(revenue, 2, RoundingMode.HALF_UP);
 
-        YearlyFinancialReportResponse report = YearlyFinancialReportResponse.builder()
-                .year(year)
-                .block(normalizedBlock)
-                .totalYearRevenue(revenue)
-                .totalYearExpense(expense)
-                .totalYearProfit(expense == null ? null : revenue.subtract(expense))
-                .totalYearOutstanding(outstanding)
-                .totalYearInvoices(months.stream().mapToInt(FinancialReportResponse::getTotalInvoices).sum())
-                .totalYearPaidInvoices(months.stream().mapToInt(FinancialReportResponse::getPaidInvoices).sum())
-                .totalYearOverdueInvoices(months.stream().mapToInt(FinancialReportResponse::getOverdueInvoices).sum())
-                .yearCollectionRate(collectionRate)
-                .monthlyDetails(months.stream().map(this::toMonthlySummary).toList())
-                .bestMonth(bestMonth == null ? null : "Tháng " + bestMonth.getMonth())
-                .worstMonth(worstMonth == null ? null : "Tháng " + worstMonth.getMonth())
-                .averageMonthlyRevenue(revenue.divide(MONTHS_PER_YEAR, 2, RoundingMode.HALF_UP))
-                .averageMonthlyExpense(expense == null ? null
-                        : expense.divide(MONTHS_PER_YEAR, 2, RoundingMode.HALF_UP))
-                .build();
-        return ApiResult.success(report, "Lấy báo cáo tài chính năm thành công");
+            YearlyFinancialReportResponse report = YearlyFinancialReportResponse.builder()
+                    .year(year)
+                    .block(normalizedBlock)
+                    .totalYearRevenue(revenue)
+                    .totalYearExpense(expense)
+                    .totalYearProfit(expense == null ? null : revenue.subtract(expense))
+                    .totalYearOutstanding(outstanding)
+                    .totalYearInvoices(months.stream().mapToInt(FinancialReportResponse::getTotalInvoices).sum())
+                    .totalYearPaidInvoices(months.stream().mapToInt(FinancialReportResponse::getPaidInvoices).sum())
+                    .totalYearOverdueInvoices(months.stream().mapToInt(FinancialReportResponse::getOverdueInvoices).sum())
+                    .yearCollectionRate(collectionRate)
+                    .monthlyDetails(months.stream().map(this::toMonthlySummary).toList())
+                    .bestMonth(bestMonth == null ? null : "Tháng " + bestMonth.getMonth())
+                    .worstMonth(worstMonth == null ? null : "Tháng " + worstMonth.getMonth())
+                    .averageMonthlyRevenue(revenue.divide(MONTHS_PER_YEAR, 2, RoundingMode.HALF_UP))
+                    .averageMonthlyExpense(expense == null ? null
+                            : expense.divide(MONTHS_PER_YEAR, 2, RoundingMode.HALF_UP))
+                    .build();
+            return report;
+        }), "Lấy báo cáo tài chính năm thành công");
     }
 
     private List<InvoiceBalance> calculateBalances(List<Invoice> invoices, LocalDate today) {

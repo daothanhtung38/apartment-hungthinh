@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Collection;
 import java.util.UUID;
 
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<User>, UserLockRepository {
+    boolean existsByRole(UserRole role);
     @Query("""
             select distinct u from User u
             where u.role = :residentRole

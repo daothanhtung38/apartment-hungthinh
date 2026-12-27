@@ -11,6 +11,8 @@ import java.math.BigDecimal;
 
 @Data
 @Builder
+@lombok.NoArgsConstructor
+@lombok.AllArgsConstructor
 public class InvoicePaymentRequest {
     @NotNull(message = "Vui lòng nhập số tiền thanh toán")
     @Positive(message = "Số tiền phải lớn hơn 0")

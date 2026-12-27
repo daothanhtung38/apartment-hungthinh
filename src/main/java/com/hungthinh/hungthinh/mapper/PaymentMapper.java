@@ -17,6 +17,7 @@ public interface PaymentMapper {
     Payment toEntity(InvoicePaymentRequest request);
 
     @Mapping(target = "invoiceNumber", source = "invoice.invoiceNumber")
+    @Mapping(target = "apartmentNumber", source = "invoice.apartment.apartmentNumber")
     PaymentGetsResponse toResponse(Payment payment);
 
 }
