@@ -1,0 +1,7 @@
+node_modules
+dist
+.npm-cache
+public/icons
+playwright-report
+test-results
+package-lock.json
