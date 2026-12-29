@@ -102,6 +102,10 @@ export interface VietQr {
   transferContent: string
   qrImageUrl: string
 }
+export interface SePayQr extends Omit<VietQr, 'bankBin'> {
+  provider: 'SEPAY'
+  bankCode: string
+}
 export interface Device extends Entity {
   deviceCode: string
   deviceName: string

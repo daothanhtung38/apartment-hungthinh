@@ -18,6 +18,9 @@ public class Invoice extends BaseEntity {
     @Column(name = "invoice_number", unique = true, nullable = false, length = 50)
     private String invoiceNumber;
 
+    @Column(name = "sepay_payment_code", unique = true, length = 18)
+    private String sepayPaymentCode;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "apartment_id", nullable = false)
     private Apartment apartment;

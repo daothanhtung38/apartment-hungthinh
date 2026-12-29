@@ -26,6 +26,8 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final AuthenticationProvider authenticationProvider;
+    @org.springframework.beans.factory.annotation.Value("${app.cors.allowed-origins:http://localhost:8081,http://127.0.0.1:8081}")
+    private String allowedOrigins = "http://localhost:8081,http://127.0.0.1:8081";
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -48,6 +50,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
 
                         // Swagger
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers(
                                 "/v3/api-docs",
                                 "/v3/api-docs/**",
@@ -56,6 +60,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // Authentication
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/payments/sepay/webhook").permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/refresh-token", "/api/auth/reset-password").permitAll()
 
                         // Admin APIs
@@ -82,10 +87,8 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:8081",
-                "http://127.0.0.1:8081"
-        ));
+        configuration.setAllowedOrigins(java.util.Arrays.stream(allowedOrigins.split(",")).map(String::trim).filter(value -> !value.isEmpty()).toList());
+        configuration.setExposedHeaders(List.of("X-Request-ID", "Retry-After", "X-Rate-Limit-Remaining"));
 
         configuration.setAllowedMethods(List.of(
                 "GET",

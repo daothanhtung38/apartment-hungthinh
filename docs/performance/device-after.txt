@@ -1,0 +1,13 @@
+CREATE INDEX
+                                                                 QUERY PLAN                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..1.80 rows=20 width=47) (actual time=0.022..0.040 rows=20 loops=1)
+   Buffers: shared hit=20 read=2
+   ->  Index Scan using idx_device_created_id on devices  (cost=0.29..760.05 rows=10001 width=47) (actual time=0.021..0.038 rows=20 loops=1)
+         Buffers: shared hit=20 read=2
+ Planning:
+   Buffers: shared hit=76 read=1
+ Planning Time: 0.450 ms
+ Execution Time: 0.076 ms
+(8 rows)
+

@@ -1,5 +1,6 @@
+import { useLive } from '../lib/live'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '../lib/api'
@@ -23,7 +24,8 @@ import {
   type Column,
   type Field,
 } from '../components/ui'
-import type { Feedback, Maintenance } from '../lib/types'
+import type { Feedback, Maintenance, Page } from '../lib/types'
+import { FeedbackThread } from './operations'
 const maintenanceFields: Field[] = [
   {
     name: 'description',
@@ -63,6 +65,7 @@ const feedbackFields: Field[] = [
 ]
 export function WorkList({ kind }: { kind: 'maintenance' | 'feedback' }) {
   const me = useMe(),
+    navigate = useNavigate(),
     apartment = useApartment(),
     management = managers.includes(me.role),
     maintenance = kind === 'maintenance',
@@ -71,6 +74,9 @@ export function WorkList({ kind }: { kind: 'maintenance' | 'feedback' }) {
     [creating, setCreating] = useState(state.search.get('create') === '1'),
     qc = useQueryClient()
   const params = {
+    ...(!maintenance
+      ? { paged: true, page: state.page, size: state.size, q: state.q, sort: state.sort }
+      : {}),
     status: state.search.get('status') || undefined,
     fromDate: state.search.get('fromDate') || undefined,
     toDate: state.search.get('toDate') || undefined,
@@ -80,14 +86,21 @@ export function WorkList({ kind }: { kind: 'maintenance' | 'feedback' }) {
   }
   const query = useQuery({
       queryKey: [kind, params],
-      queryFn: ({ signal }) => api<(Feedback | Maintenance)[]>(path, { signal, params }),
+      staleTime: maintenance ? undefined : 0,
+      refetchOnWindowFocus: !maintenance,
+      refetchInterval: () => (maintenance ? false : useLive.getState().connected ? 60000 : 15000),
+      queryFn: ({ signal }) =>
+        api<(Feedback | Maintenance)[] | Page<Feedback>>(path, { signal, params }),
     }),
-    all = (query.data || []).filter(
+    all = (Array.isArray(query.data) ? query.data : query.data?.content || []).filter(
       (r) =>
         !state.q ||
         JSON.stringify(r).toLocaleLowerCase('vi').includes(state.q.toLocaleLowerCase('vi')),
     ),
-    rows = all.slice(state.page * state.size, (state.page + 1) * state.size)
+    rows = Array.isArray(query.data)
+      ? all.slice(state.page * state.size, (state.page + 1) * state.size)
+      : all,
+    total = Array.isArray(query.data) ? all.length : query.data?.totalElements || 0
   const columns: Column<Feedback | Maintenance>[] = maintenance
     ? [
         {
@@ -175,6 +188,15 @@ export function WorkList({ kind }: { kind: 'maintenance' | 'feedback' }) {
               : 'Tiếp nhận ý kiến và phối hợp xử lý cùng cư dân.'
         }
       >
+        {!maintenance && (
+          <Button
+            variant="secondary"
+            pending={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            Làm mới
+          </Button>
+        )}
         {(maintenance ? management : me.role === 'RESIDENT') && (
           <Button disabled={!maintenance && !apartment} onClick={() => setCreating(true)}>
             <Icon name="plus" tone="white" />
@@ -244,8 +266,8 @@ export function WorkList({ kind }: { kind: 'maintenance' | 'feedback' }) {
           <Pagination
             page={state.page}
             size={state.size}
-            total={all.length}
-            totalPages={Math.ceil(all.length / state.size)}
+            total={total}
+            totalPages={Math.ceil(total / state.size)}
             onChange={(p) => state.set('page', p)}
           />
         </QueryState>
@@ -287,6 +309,8 @@ export function WorkList({ kind }: { kind: 'maintenance' | 'feedback' }) {
             await api(path, { method: 'POST', data })
             await qc.invalidateQueries({ queryKey: [kind] })
             await qc.invalidateQueries({ queryKey: ['overview'] })
+            // A new PENDING submission can be hidden by an old status/category/date/search filter.
+            if (!maintenance) navigate('/feedback', { replace: true })
             toast.success(maintenance ? 'Đã tạo lịch bảo trì.' : 'Đã gửi phản ánh.')
           }}
         />
@@ -520,6 +544,9 @@ export function FeedbackDetailPage() {
     qc = useQueryClient()
   const query = useQuery({
       queryKey: ['feedback', 'detail', id],
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: () => (useLive.getState().connected ? 60000 : 15000),
       queryFn: ({ signal }) => api<Feedback>(`/feedbacks/${id}`, { signal }),
     }),
     item = query.data
@@ -611,6 +638,7 @@ export function FeedbackDetailPage() {
                 Cập nhật gần nhất: {date(item.lastModifiedTime, true)}
               </p>
             </Card>
+            <FeedbackThread id={item.id} closed={item.status === 'CLOSED'} />
           </div>
         )}
       </QueryState>

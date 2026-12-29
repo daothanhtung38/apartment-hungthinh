@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-29T03:47:05.9151565Z",
+  "backend": {
+    "discovered": 818,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "lineCoveragePercent": 79.57,
+    "branchCoveragePercent": 70.53,
+    "scope": "Full Java suite, isolated PostgreSQL schemas and Redis namespaces; legacy context test skipped"
+  },
+  "frontend": {
+    "unitPassed": 18,
+    "typecheck": "passed",
+    "lint": "passed",
+    "productionBuild": "passed",
+    "browserPassed": 17,
+    "browserSkipped": 6,
+    "scope": "Five operations E2E tests use real Compose PostgreSQL, Redis SSE, S3; six older live fixtures are opt-in"
+  },
+  "ciRemoteRun": "not performed"
+}

@@ -175,6 +175,7 @@ public class MaintenanceService implements IMaintenanceService {
                 throw new UserMessageException("Ngày hoàn thành không hợp lệ");
             }
             maintenance.setCompletedDate(completedDate);
+            maintenance.setAllocatedBlockId(device.getBuildingBlockId());
             if (device.getLastMaintenanceDate() == null
                     || completedDate.isAfter(device.getLastMaintenanceDate())) {
                 device.setLastMaintenanceDate(completedDate);

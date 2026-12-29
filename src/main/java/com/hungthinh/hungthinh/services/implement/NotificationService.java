@@ -33,6 +33,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -56,19 +57,7 @@ public class NotificationService implements INotificationService {
         String title = requiredText(request.getTitle(), 200, "Vui lòng nhập tiêu đề tối đa 200 ký tự");
         String content = requiredText(request.getContent(), 10000, "Vui lòng nhập nội dung tối đa 10000 ký tự");
         ResolvedTarget target = resolveTarget(request);
-        if (target.apartments().isEmpty()) {
-            throw new UserMessageException("Không có căn hộ phù hợp với phạm vi gửi");
-        }
-        List<UUID> apartmentIds = target.apartments().stream().map(Apartment::getId).distinct().toList();
-        Map<UUID, User> recipients = new LinkedHashMap<>();
-        for (User resident : userRepository.findResidentsInApartments(apartmentIds, UserRole.RESIDENT)) {
-            if (resident.getRole() == UserRole.RESIDENT && resident.getId() != null) {
-                recipients.putIfAbsent(resident.getId(), resident);
-            }
-        }
-        if (recipients.isEmpty()) {
-            throw new UserMessageException("Không có tài khoản cư dân hợp lệ trong phạm vi gửi");
-        }
+        List<User> recipients = resolveRecipients(target);
 
         Notification notification = notificationMapper.toEntity(request);
         notification.setTitle(title);
@@ -79,13 +68,92 @@ public class NotificationService implements INotificationService {
         notification.setSendTime(LocalDateTime.now(deviceClock));
         notificationRepository.saveAndFlush(notification);
 
-        List<NotificationRecipient> deliveries = recipients.values().stream()
+        List<NotificationRecipient> deliveries = recipients.stream()
                 .map(resident -> NotificationRecipient.builder().notification(notification).resident(resident).build())
                 .toList();
         recipientRepository.saveAll(deliveries);
         recipientRepository.flush();
         return ApiResult.success(new NotificationSendResponse(notification.getId(), notification.getSendTime(), deliveries.size()),
                 "Gửi thông báo thành công");
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    public ApiResult<NotificationGetResponse> updateNotification(UUID id, NotificationCreateRequest request) {
+        requireAdministrator();
+        if (request == null || request.getTargetType() == null) throw new UserMessageException("Vui lòng chọn phạm vi gửi");
+        String title = requiredText(request.getTitle(), 200, "Vui lòng nhập tiêu đề tối đa 200 ký tự");
+        String content = requiredText(request.getContent(), 10000, "Vui lòng nhập nội dung tối đa 10000 ký tự");
+        Notification notification = lockNotification(id);
+        ResolvedTarget target = null;
+        List<User> newRecipients = null;
+        if (!sameScope(notification, request.getTargetType(), normalizeText(request.getTargetValue()), normalizeText(request.getTargetBlock()))) {
+            target = resolveTarget(request);
+            if (!sameScope(notification, request.getTargetType(), target.value(), target.block())) {
+                // Validate the new audience before changing any stored notification or delivery.
+                newRecipients = resolveRecipients(target);
+            }
+        }
+        notification.setTitle(title);
+        notification.setContent(content);
+        notification.setPriority(request.getPriority() == null ? Priority.NORMAL : request.getPriority());
+        if (target != null) {
+            notification.setTargetType(request.getTargetType());
+            notification.setTargetValue(target.value());
+            notification.setTargetBlock(target.block());
+        }
+        // Original sender and sendTime remain unchanged when editing.
+        notificationRepository.saveAndFlush(notification);
+        NotificationGetResponse response = notificationMapper.toResponse(notification);
+        if (newRecipients != null) {
+            recipientRepository.deleteByNotificationId(id);
+            recipientRepository.saveAll(newRecipients.stream()
+                    .map(resident -> NotificationRecipient.builder().notification(notification).resident(resident).build())
+                    .toList());
+            recipientRepository.flush();
+        }
+        return ApiResult.success(response, "Cập nhật thông báo thành công");
+    }
+
+    @Override
+    @Transactional
+    public ApiResult<String> deleteNotification(UUID id) {
+        requireAdministrator();
+        Notification notification = lockNotification(id);
+        recipientRepository.deleteByNotificationId(id);
+        notificationRepository.delete(notification);
+        notificationRepository.flush();
+        return ApiResult.success(null, "Xóa thông báo thành công");
+    }
+
+    private Notification lockNotification(UUID id) {
+        if (id == null) throw new UserMessageException("Vui lòng chọn thông báo");
+        return notificationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new UserMessageException("Thông báo không tồn tại"));
+    }
+
+    private boolean sameScope(Notification notification, TargetType type, String value, String block) {
+        return notification.getTargetType() == type && equalScopeText(notification.getTargetValue(), value)
+                && equalScopeText(notification.getTargetBlock(), block);
+    }
+
+    private boolean equalScopeText(String left, String right) {
+        return Objects.equals(left, right) || left != null && right != null && left.equalsIgnoreCase(right);
+    }
+
+    private List<User> resolveRecipients(ResolvedTarget target) {
+        if (target.apartments().isEmpty()) throw new UserMessageException("Không có căn hộ phù hợp với phạm vi gửi");
+        List<UUID> apartmentIds = target.apartments().stream().map(Apartment::getId).distinct().toList();
+        Map<UUID, User> recipients = new LinkedHashMap<>();
+        for (User resident : userRepository.findResidentsInApartments(apartmentIds, UserRole.RESIDENT)) {
+            if (resident.getRole() == UserRole.RESIDENT && resident.getId() != null) recipients.putIfAbsent(resident.getId(), resident);
+        }
+        if (recipients.isEmpty()) throw new UserMessageException("Không có tài khoản cư dân hợp lệ trong phạm vi gửi");
+        return List.copyOf(recipients.values());
+    }
+
+    private void requireAdministrator() {
+        if (currentUser().getRole() != UserRole.ADMIN) throw new AccessDeniedException("Chỉ ADMIN được chỉnh sửa hoặc xóa thông báo");
     }
 
     @Override

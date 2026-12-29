@@ -14,7 +14,7 @@ public class ApiResult<T>  {
     boolean status = false;
 
     // mã định danh duy nhất cho mỗi yêu cầu dùng để theo dõi và gỡ lỗi
-    String traceID = java.util.UUID.randomUUID().toString();
+    String traceID = org.slf4j.MDC.get("requestId") == null ? java.util.UUID.randomUUID().toString() : org.slf4j.MDC.get("requestId");
 
     // Thông điệp nội bộ
     String internalMessage;

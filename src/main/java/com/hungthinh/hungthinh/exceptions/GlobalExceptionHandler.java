@@ -60,7 +60,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResult<Object>> handleAllException(Exception ex) {
-        ex.printStackTrace();
+        org.slf4j.LoggerFactory.getLogger(getClass()).error("Unhandled request failure requestId={}", org.slf4j.MDC.get("requestId"), ex);
         ApiResult<Object> result = new ApiResult<>();
         result.setUserMessage("Lỗi hệ thống, vui lòng thử lại sau.");
         return ResponseEntity.internalServerError().body(result);

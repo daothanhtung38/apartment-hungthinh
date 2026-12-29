@@ -34,12 +34,12 @@ Nếu npm trên Windows không ghi được cache mặc định, thêm `--cache 
 | Cư dân                          | Hồ sơ, CRUD, liên kết/bỏ liên kết tài khoản                                                        | `/residents`, `/apartments/{id}/residents`, `/residents/{id}/account`                                              |
 | Tài khoản                       | Tìm theo vai trò, CRUD của ADMIN, cấp mã reset một lần                                             | `/users`, `/auth/users/{id}/password-reset-token`                                                                  |
 | Hóa đơn & thu phí               | Tìm/lọc/phân trang/sắp xếp, tạo đơn lẻ/hàng loạt, sửa/hủy, chi tiết và khoản thu cộng dồn          | `/invoices`, `/admin-accountant/invoices`, `/admin-accountant/invoices/bulk`, `/invoices/{invoiceNumber}/payments` |
-| VietQR                          | Số tiền tùy chọn trong dư nợ, tài khoản nhận và nội dung chuyển khoản                              | `/invoices/{invoiceNumber}/vietqr`                                                                                 |
+| Thanh toán SePay                | QR chuyển khoản, trả nhiều đợt, tự theo dõi xác nhận từ máy chủ mỗi 5 giây                          | `/invoices/{invoiceNumber}/sepay/qr`, `/invoices/{id}`                                                              |
 | Tài chính                       | Báo cáo tháng, năm, biểu đồ, công nợ theo block                                                    | `/admin-accountant/financial/{monthly,yearly,outstanding}`                                                         |
 | Thiết bị                        | CRUD, lọc loại/vị trí/trạng thái, cảnh báo bảo hành/bảo trì                                        | `/devices`, `/devices/alerts`                                                                                      |
 | Bảo trì                         | Lập lịch, phân công, bắt đầu/hoàn thành/hủy, cập nhật chi phí                                      | `/maintenances`, `/maintenances/technicians`, `/{id}/{assignment,status,cost}`                                     |
 | Phản ánh                        | Cư dân gửi, BQL phân công, nhân sự trả lời/cập nhật trạng thái, cư dân đóng phản ánh đã giải quyết | `/feedbacks`, `/feedbacks/assignees`, `/{id}/{assignment,response,status}`                                         |
-| Thông báo                       | Gửi toàn khu/block/tầng/căn hộ, mức ưu tiên, bảng tin được gửi tới cư dân                          | `/notifications`, `/notifications/targets`, `/notifications/me`                                                    |
+| Thông báo                       | Gửi theo phạm vi, ADMIN sửa/xóa có xác nhận, bảng tin cư dân tự làm mới                          | `/notifications`, `/notifications/{id}` (GET/PUT/DELETE), `/notifications/targets`, `/notifications/me`            |
 | Sự kiện                         | Lịch tháng, danh sách, khoảng ngày, loại, công khai/nội bộ, CRUD                                   | `/events`                                                                                                          |
 | Biểu quyết                      | Tạo/sửa/xóa nháp, mở/kết thúc/hủy, 3 loại phiếu, xác nhận trước khi gửi, thống kê                  | `/votes`, `/votes/my-apartments`, `/{id}/{status,ballots,my-vote,results}`                                         |
 | Tài khoản cá nhân               | Thông tin, căn hộ liên kết, đổi mật khẩu và đăng xuất                                              | `/auth/me`, `/auth/change-password`, `/auth/logout`                                                                |
@@ -53,11 +53,11 @@ API danh sách User/Apartment/Resident/Invoice dùng phân trang và sắp xếp
 - Axios hiểu cả lỗi HTTP lẫn `ApiResult.status = false` ở HTTP 200; chỉ hiển thị `userMessage`, không hiển thị `internalMessage`.
 - Access token ở bộ nhớ; refresh token ở `sessionStorage` của tab. Khi nhận 401, các request đồng thời dùng chung một lượt refresh và retry tối đa một lần. 403/429/503 có thông báo riêng.
 - Logout hoặc thay phiên hủy query và xóa cache. Response của phiên cũ không được ghi trở lại phiên mới. Mật khẩu, mã reset không đưa vào query cache.
-- Tiền đã thu/dư nợ lấy từ API chi tiết hóa đơn. QR chỉ hướng dẫn chuyển khoản; giao diện không tự xác nhận đã thanh toán. Ngân hàng/QR/ví yêu cầu mã giao dịch khi ghi nhận thu.
+- Tiền đã thu/dư nợ lấy từ API chi tiết hóa đơn. QR SePay chỉ được xác nhận sau webhook tiền vào được backend xác thực; giao diện không tự ghi thu. Thu thủ công qua ngân hàng/QR/ví vẫn cần mã giao dịch.
 - Cư dân chỉ lấy danh sách căn hộ được API xác nhận; API vẫn kiểm tra quyền khi đọc/gửi dữ liệu. Mỗi phiếu gửi đúng payload theo SINGLE_CHOICE / MULTIPLE_CHOICE / YES_NO. Không gọi API kết quả cho cư dân khi biểu quyết chưa hoàn thành.
 - Báo cáo giữ đúng nghĩa tổng phí theo kỳ hóa đơn. Chi phí/lợi nhuận `null` khi lọc block hiển thị “Chưa xác định”. Không biến thành 0 hoặc gọi đó là tiền thực thu.
 - Số liệu dashboard đều được tổng hợp từ các API được cấp quyền, không có tỷ lệ tăng trưởng hay thông báo chưa đọc giả.
-- VietQR cần cấu hình ngân hàng tại backend. Chưa cấu hình sẽ hiển thị lỗi từ API và cho thử lại.
+- SePay cần ngân hàng đã liên kết và webhook HTTPS tại backend; không đặt khóa trong frontend. Xem [hướng dẫn cấu hình](../docs/sepay-payment.md). Chưa cấu hình sẽ hiển thị lỗi từ API và cho thử lại.
 
 ## Cấu trúc
 

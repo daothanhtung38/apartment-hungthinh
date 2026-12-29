@@ -19,7 +19,8 @@ public class ApiRateLimitFilter extends OncePerRequestFilter {
         String path = com.hungthinh.hungthinh.models.security.RequestPaths.applicationPath(request);
         if (!limiter.enabled() || !"POST".equals(request.getMethod())) { chain.doFilter(request, response); return; }
         boolean login = "/api/auth/login".equals(path);
-        boolean feedback = "/api/feedbacks".equals(path) || "/api/feedbacks/".equals(path);
+        boolean feedback = "/api/feedbacks".equals(path) || "/api/feedbacks/".equals(path)
+                || path.matches("/api/feedbacks/[0-9a-fA-F-]{36}/(comments|attachments)");
         var actor = SecurityContextHolder.getContext().getAuthentication();
         if (!login && (!feedback || actor == null || !actor.isAuthenticated() || actor instanceof AnonymousAuthenticationToken
                 || actor.getAuthorities().stream().noneMatch(authority -> "ROLE_RESIDENT".equals(authority.getAuthority())))) {

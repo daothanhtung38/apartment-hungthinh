@@ -37,8 +37,8 @@ import java.util.stream.Collectors;
 /**
  * Reports use the invoice period, not the payment date. Revenue is the billed
  * amount; outstanding balances include all payments recorded at query time.
- * Expenses cover completed maintenance only. Block expenses are unknown until
- * the data model supports allocating maintenance costs to blocks.
+ * Expenses cover completed maintenance only. A block total remains unknown
+ * while the block is unregistered or a completed job has no allocated device.
  */
 @Service
 @RequiredArgsConstructor
@@ -71,9 +71,9 @@ public class FinancialService implements IFinancialService {
             List<Invoice> invoices = invoiceRepository.findForFinancialReport(
                     request.getMonth(), request.getYear(), block, InvoiceStatus.CANCELLED);
             List<InvoiceBalance> balances = calculateBalances(invoices, today);
-            BigDecimal expense = block == null
-                    ? sumKnownCosts(loadMaintenances(start, start.plusMonths(1)))
-                    : null;
+            UUID blockId = block == null ? null : maintenanceRepository.findNormalizedBlockId(block).orElse(null);
+            BigDecimal expense = block != null && blockId == null ? null
+                    : expenseForBlock(loadMaintenances(start, start.plusMonths(1)), blockId);
 
             return buildMonthlyReport(
                     request.getMonth(), request.getYear(), block, balances, expense);
@@ -128,7 +128,9 @@ public class FinancialService implements IFinancialService {
                     .stream()
                     .collect(Collectors.groupingBy(balance -> balance.invoice().getMonth()));
             LocalDate start = LocalDate.of(year, 1, 1);
-            Map<Integer, List<Maintenance>> maintenancesByMonth = normalizedBlock == null
+            UUID blockId = normalizedBlock == null ? null : maintenanceRepository.findNormalizedBlockId(normalizedBlock).orElse(null);
+            boolean knownScope = normalizedBlock == null || blockId != null;
+            Map<Integer, List<Maintenance>> maintenancesByMonth = knownScope
                     ? loadMaintenances(start, start.plusYears(1)).stream()
                         .collect(Collectors.groupingBy(maintenance -> maintenance.getCompletedDate().getMonthValue()))
                     : Map.of();
@@ -137,8 +139,8 @@ public class FinancialService implements IFinancialService {
             FinancialReportResponse bestMonth = null;
             FinancialReportResponse worstMonth = null;
             for (int month = 1; month <= 12; month++) {
-                BigDecimal expense = normalizedBlock == null
-                        ? sumKnownCosts(maintenancesByMonth.getOrDefault(month, List.of()))
+                BigDecimal expense = knownScope
+                        ? expenseForBlock(maintenancesByMonth.getOrDefault(month, List.of()), blockId)
                         : null;
                 FinancialReportResponse monthly = buildMonthlyReport(month, year, normalizedBlock,
                         balancesByMonth.getOrDefault(month, List.of()), expense);
@@ -308,6 +310,12 @@ public class FinancialService implements IFinancialService {
         // expenses unknown; it must not silently count as a zero-cost job.
         return maintenances.stream().anyMatch(maintenance -> maintenance.getCost() == null)
                 ? null : sum(maintenances, Maintenance::getCost);
+    }
+
+    private BigDecimal expenseForBlock(List<Maintenance> maintenances, UUID blockId) {
+        if (blockId == null) return sumKnownCosts(maintenances);
+        if (maintenances.stream().anyMatch(m -> m.getAllocatedBlockId() == null)) return null;
+        return sumKnownCosts(maintenances.stream().filter(m -> blockId.equals(m.getAllocatedBlockId())).toList());
     }
 
     private <T> BigDecimal sum(List<T> items, Function<T, BigDecimal> amount) {

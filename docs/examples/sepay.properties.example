@@ -1,0 +1,8 @@
+# Copy to .local/sepay.properties, enter your linked bank details and webhook key,
+# then enable and restart the backend. Do not commit the filled configuration.
+app.sepay.enabled=false
+app.sepay.bank-code=
+app.sepay.bank-gateway=
+app.sepay.account-number=
+app.sepay.account-name=
+app.sepay.webhook-api-key=

@@ -32,6 +32,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String path = RequestPaths.applicationPath(request);
+        // SePay authenticates with its own API key, never a browser JWT.
+        if ("POST".equals(request.getMethod()) && "/api/payments/sepay/webhook".equals(path)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         if (java.util.Set.of("/api/auth/login", "/api/auth/register", "/api/auth/refresh-token", "/api/auth/reset-password").contains(path)
                 || EXCLUDED_PATHS.stream().anyMatch(path::startsWith)) {
             filterChain.doFilter(request, response);

@@ -129,6 +129,9 @@ public class ResidentService implements IResidentService {
                 .orElseThrow(() -> new UserMessageException("Căn hộ không tồn tại"));
 
         Resident newResident = residentMapper.toEntity(request);
+        if (newResident.getRelationship() == null) {
+            throw new UserMessageException("Quan hệ với chủ hộ không hợp lệ");
+        }
         newResident.setApartment(apartment);
         residentRepository.save(newResident);
         return ApiResult.success(newResident.getId(), "Thêm mới resident thành công");

@@ -72,6 +72,15 @@ Tiêu đề tối đa 200 ký tự; nội dung và câu trả lời tối đa 50
 - Cư dân luôn bị giới hạn `residentId` theo chính mình; lọc người gửi khác trả 403.
 - Nhân sự luôn bị giới hạn `assignedToId` theo chính mình; lọc người xử lý khác trả 403.
 - Các bộ lọc còn lại kết hợp bằng AND, không mở rộng phạm vi truy cập.
+- Phản ánh PENDING chưa phân công vẫn hiển thị cho người gửi và BQL. Truy vấn Criteria chỉ thêm bộ lọc được truyền, tránh lỗi PostgreSQL không xác định được kiểu của tham số ngày null.
+
+## Hiển thị và kiểm tra
+
+- Sau khi gửi thành công, giao diện quay về danh sách phản ánh không có bộ lọc hoặc phân trang cũ, để phản ánh mới không bị ẩn bởi trạng thái/danh mục/khoảng ngày/tìm kiếm trước đó.
+- Danh sách có nút **Làm mới**; danh sách, chi tiết và thẻ phản ánh tại trang chủ cư dân tự tải lại mỗi 15 giây khi đang mở và khi quay về tab.
+- Nếu gửi lỗi, biểu mẫu giữ nguyên nội dung và hiển thị lỗi để người dùng thử lại.
+- `FeedbackPostgresQueryTest` tạo schema ngẫu nhiên riêng rồi dọn sạch sau khi chạy. Kiểm thử gửi qua service, truy vấn repository thật với bộ lọc ngày rỗng/một phía/hai phía, phản ánh chưa phân công, thứ tự mới nhất và quyền riêng của cư dân/nhân sự/BQL.
+- Bật kiểm thử bằng `RUN_FEEDBACK_POSTGRES_TESTS=true`, cấu hình `FEEDBACK_TEST_JDBC_URL`, `FEEDBACK_TEST_JDBC_USERNAME`, `FEEDBACK_TEST_JDBC_PASSWORD` cho PostgreSQL kiểm thử. Không tạo hoặc thay đổi phản ánh trong schema dữ liệu vận hành.
 
 ## Phân công và trả lời
 

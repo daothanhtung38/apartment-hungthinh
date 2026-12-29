@@ -76,13 +76,13 @@ class DeviceServiceTest {
         ArgumentCaptor<Device> saved = ArgumentCaptor.forClass(Device.class);
         verify(deviceRepository).saveAndFlush(saved.capture());
         Device device = saved.getValue();
-        assertEquals("TM-A-01", device.getDeviceCode());
+        assertNull(device.getDeviceCode()); // Filled by the persistence lifecycle, never by client input.
         assertEquals("Thang máy 1", device.getDeviceName());
         assertEquals("Thang máy", device.getDeviceType());
         assertEquals("Block A", device.getLocation());
         assertEquals(DeviceStatus.ACTIVE, device.getStatus());
         assertNotNull(device.getCreateTime());
-        verify(deviceRepository).existsByDeviceCodeIgnoreCase("TM-A-01");
+        verify(deviceRepository, never()).existsByDeviceCodeIgnoreCase(anyString());
     }
 
     @ParameterizedTest
@@ -97,12 +97,14 @@ class DeviceServiceTest {
     }
 
     @Test
-    void duplicateCodeIsRejectedBeforeSave() {
-        when(deviceRepository.existsByDeviceCodeIgnoreCase("TM-A-01")).thenReturn(true);
-
-        assertThrows(UserMessageException.class, () -> service.createDevice(createRequest()));
-
-        verify(deviceRepository, never()).saveAndFlush(any());
+    void createDoesNotRequireClientCodeAndIgnoresLegacyInput() {
+        DeviceCreateRequest request = createRequest();
+        request.setDeviceCode(null);
+        assertTrue(service.createDevice(request).isStatus());
+        request.setDeviceCode("CLIENT-CANNOT-CHOOSE-THIS");
+        assertTrue(service.createDevice(request).isStatus());
+        verify(deviceRepository, times(2)).saveAndFlush(argThat(device -> device.getDeviceCode() == null));
+        verify(deviceRepository, never()).existsByDeviceCodeIgnoreCase(anyString());
     }
 
     @Test
@@ -121,12 +123,8 @@ class DeviceServiceTest {
     }
 
     static Stream<DeviceCreateRequest> invalidRequests() {
-        DeviceCreateRequest missingCode = createRequest();
-        missingCode.setDeviceCode(" ");
         DeviceCreateRequest missingName = createRequest();
         missingName.setDeviceName(" ");
-        DeviceCreateRequest longCode = createRequest();
-        longCode.setDeviceCode("A".repeat(51));
         DeviceCreateRequest longType = createRequest();
         longType.setDeviceType("A".repeat(101));
         DeviceCreateRequest zeroCycle = createRequest();
@@ -141,7 +139,7 @@ class DeviceServiceTest {
         warrantyBeforeInstallation.setWarrantyExpiry(LocalDate.of(2025, 12, 31));
         DeviceCreateRequest maintenanceBeforeInstallation = createRequest();
         maintenanceBeforeInstallation.setLastMaintenanceDate(LocalDate.of(2025, 12, 31));
-        return Stream.of(null, missingCode, missingName, longCode, longType, zeroCycle, negativeCycle,
+        return Stream.of(null, missingName, longType, zeroCycle, negativeCycle,
                 futureInstallation, futureMaintenance, warrantyBeforeInstallation, maintenanceBeforeInstallation);
     }
 
@@ -213,7 +211,7 @@ class DeviceServiceTest {
         assertThrows(UserMessageException.class, () -> service.getDeviceById(null));
         assertThrows(UserMessageException.class, () -> service.updateDevice(id, null));
         verify(deviceRepository, never()).saveAndFlush(any());
-        verify(deviceRepository, never()).delete(any());
+        verify(deviceRepository, never()).delete(any(Device.class));
     }
 
     @Test
@@ -238,7 +236,7 @@ class DeviceServiceTest {
 
         assertThrows(UserMessageException.class, () -> service.deleteDevice(device.getId()));
 
-        verify(deviceRepository, never()).delete(any());
+        verify(deviceRepository, never()).delete(any(Device.class));
     }
 
     @Test

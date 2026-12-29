@@ -172,7 +172,7 @@ export const resources: Record<ResourceKey, Resource> = {
     description: 'Theo dõi vận hành, bảo hành và lịch bảo trì thiết bị.',
     path: '/devices',
     label: 'deviceName',
-    paged: false,
+    paged: true,
     sort: 'deviceName,asc',
     write: ['ADMIN', 'MANAGER'],
     columns: [
@@ -184,7 +184,6 @@ export const resources: Record<ResourceKey, Resource> = {
       ['nextMaintenanceDate', 'Bảo trì tiếp theo', 'date'],
     ],
     fields: deviceFields,
-    createOnly: [required('deviceCode', 'Mã thiết bị', { maxLength: 50 })],
     filter: ['ACTIVE', 'UNDER_MAINTENANCE', 'BROKEN', 'INACTIVE'],
   },
 }
@@ -213,6 +212,7 @@ export function ResourceList({ resource }: { resource: ResourceKey }) {
     location = state.search.get('location') || '',
     deviceType = state.search.get('deviceType') || ''
   const params = {
+    ...(resource === 'devices' ? { paged: true } : {}),
     ...(config.paged ? { q: state.q, page: state.page, size: state.size, sort: state.sort } : {}),
     ...(resource === 'users' ? { role: status || undefined } : { status: status || undefined }),
     ...(resource === 'apartments' ? { block: block || undefined, floor: floor || undefined } : {}),
@@ -381,6 +381,11 @@ export function ResourceList({ resource }: { resource: ResourceKey }) {
       {creating && (
         <FormModal
           title={`Thêm ${config.singular}`}
+          description={
+            resource === 'devices'
+              ? 'Mã thiết bị được tạo tự động từ tên và ID sau khi lưu. Ví dụ: Tủ lạnh → tl-02913071837.'
+              : undefined
+          }
           fields={[...config.fields, ...(config.createOnly || [])]}
           defaults={
             resource === 'devices'

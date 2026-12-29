@@ -1,3 +1,4 @@
+import { useLive } from '../lib/live'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, eachDayOfInterval, format, startOfDay } from 'date-fns'
@@ -370,6 +371,9 @@ function ResidentDashboard() {
     }),
     feedback = useQuery({
       queryKey: ['feedback', 'resident-home'],
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: () => (useLive.getState().connected ? 60000 : 15000),
       queryFn: ({ signal }) => api<Feedback[]>('/feedbacks', { signal }),
     }),
     votes = useQuery({
@@ -378,6 +382,9 @@ function ResidentDashboard() {
     }),
     notifications = useQuery({
       queryKey: ['notifications', 'resident-home'],
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: () => (useLive.getState().connected ? 60000 : 15000),
       queryFn: ({ signal }) => api<Notification[]>('/notifications/me', { signal }),
     }),
     events = useQuery({

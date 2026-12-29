@@ -19,6 +19,7 @@ public interface MaintenanceMapper {
     @Mapping(target = "completedDate", ignore = true)
     @Mapping(target = "previousDeviceStatus", ignore = true)
     @Mapping(target = "cost", ignore = true)
+    @Mapping(target = "allocatedBlockId", ignore = true)
     Maintenance toEntity(MaintenanceCreateRequest request);
 
     @Mapping(target = "id", ignore = true)
@@ -30,6 +31,7 @@ public interface MaintenanceMapper {
     @Mapping(target = "completedDate", ignore = true)
     @Mapping(target = "previousDeviceStatus", ignore = true)
     @Mapping(target = "cost", ignore = true)
+    @Mapping(target = "allocatedBlockId", ignore = true)
     void updateEntity(MaintenanceUpdateRequest request, @MappingTarget Maintenance maintenance);
 
     @Mapping(target = "deviceId", source = "device.id")

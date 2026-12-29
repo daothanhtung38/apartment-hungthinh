@@ -78,7 +78,6 @@ test.beforeAll(async ({ request }) => {
   invoiceId = invoice.id
   invoiceNumber = invoice.invoiceNumber
   deviceId = await call(request, '/devices', {
-    deviceCode: `TM-${runId}`,
     deviceName: 'Thang máy A01',
     deviceType: 'Thang máy',
     location: 'Sảnh A · Tầng 1',
@@ -266,7 +265,7 @@ test('ADMIN creates, filters, edits and deletes a device through the UI', async 
   await page.getByRole('button', { name: /Thêm thiết bị/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox', { name: 'Tên thiết bị', exact: true }).fill(`Bơm thử ${runId}`)
-  await dialog.getByRole('textbox', { name: 'Mã thiết bị', exact: true }).fill(`PUMP-${runId}`)
+  await expect(dialog.getByRole('textbox', { name: 'Mã thiết bị', exact: true })).toHaveCount(0)
   await dialog.getByRole('combobox', { name: 'Trạng thái', exact: true }).selectOption('ACTIVE')
   await dialog.getByRole('button', { name: /Lưu|Tạo|Thêm/ }).click()
   await expect(dialog).toBeHidden()

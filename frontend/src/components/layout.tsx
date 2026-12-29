@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { api, refreshSession, toApiError, ApiError } from '../lib/api'
 import { useSession, useWorkspace } from '../lib/session'
 import { canAccess } from '../lib/permissions'
+import { useLiveUpdates } from '../lib/live'
 import { roleLabels, cn } from '../lib/format'
 import type { Me } from '../lib/types'
 import { Button, ErrorState, Icon, Loading } from './ui'
@@ -23,6 +24,11 @@ export const navigation = [
   { key: 'events', to: '/events', label: 'Lịch sự kiện', icon: 'calendar' },
   { key: 'votes', to: '/votes', label: 'Biểu quyết', icon: 'check-square' },
   { key: 'users', to: '/users', label: 'Tài khoản', icon: 'shield' },
+  { key: 'booking', to: '/operations/booking', label: 'Đặt tiện ích', icon: 'calendar' },
+  { key: 'billing', to: '/operations/billing', label: 'Chỉ số & tính phí', icon: 'receipt' },
+  { key: 'directory', to: '/operations/directory', label: 'Tòa nhà & block', icon: 'building' },
+  { key: 'sepay', to: '/operations/sepay', label: 'Đối soát SePay', icon: 'chart' },
+  { key: 'audit', to: '/operations/audit', label: 'Lịch sử thao tác', icon: 'shield' },
 ]
 export function useMe(): Me {
   const me = useSession((s) => s.me)
@@ -91,6 +97,7 @@ export function RoleGate({ module, children }: { module: string; children: React
   )
 }
 export function AppLayout() {
+  useLiveUpdates()
   const me = useMe(),
     apartment = useApartment(),
     setApartment = useWorkspace((s) => s.setApartmentId),

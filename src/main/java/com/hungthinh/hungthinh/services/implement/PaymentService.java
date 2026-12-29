@@ -50,6 +50,8 @@ public class PaymentService implements IPaymentService {
         try { method = PaymentMethod.valueOf(request.getPaymentMethod().trim().toUpperCase(Locale.ROOT)); }
         catch (IllegalArgumentException | NullPointerException exception) { throw new UserMessageException("Phương thức thanh toán không hợp lệ"); }
         String transaction = trim(request.getTransactionId());
+        if (transaction != null && transaction.toUpperCase(Locale.ROOT).startsWith("SEPAY:"))
+            throw new UserMessageException("Tiền tố SEPAY: dành riêng cho khoản thu tự động từ SePay");
         if (transaction != null && transaction.length() > 100 || request.getNotes() != null && request.getNotes().length() > 500)
             throw new UserMessageException("Mã giao dịch tối đa 100 ký tự; ghi chú tối đa 500 ký tự");
         if (method != PaymentMethod.CASH && transaction == null) throw new UserMessageException("Cần mã giao dịch ngân hàng/ví để xác nhận khoản thu");

@@ -16,6 +16,10 @@ import java.time.LocalDate;
 @EqualsAndHashCode(callSuper = true)
 public class Maintenance extends BaseEntity {
 
+    // Snapshot at completion: moving a device must not move historical expenses.
+    @Column(name = "allocated_block_id")
+    private java.util.UUID allocatedBlockId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "device_id", nullable = false)
     private Device device;

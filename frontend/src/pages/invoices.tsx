@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '../lib/api'
 import { accountants } from '../lib/permissions'
+import { exportInvoice } from './operations'
 import { date, money, options } from '../lib/format'
 import { useListParams } from '../lib/hooks'
 import { useApartment, useMe } from '../components/layout'
@@ -23,7 +24,7 @@ import {
   QueryState,
   type Field,
 } from '../components/ui'
-import type { Invoice, InvoiceDetail, Page, VietQr } from '../lib/types'
+import type { Invoice, InvoiceDetail, Page, SePayQr } from '../lib/types'
 const fees: Field[] = [
   ['managementFee', 'Phí quản lý'],
   ['waterFee', 'Tiền nước'],
@@ -268,8 +269,13 @@ export function InvoiceDetailPage({ qr = false }: { qr?: boolean }) {
     navigate = useNavigate(),
     qc = useQueryClient(),
     [action, setAction] = useState('')
-  const query = useQuery({
+  const query = useQuery<InvoiceDetail>({
       queryKey: ['invoices', 'detail', id],
+      enabled: !qr,
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: (query) =>
+        query.state.data && ['PAID', 'CANCELLED'].includes(query.state.data.status) ? false : 5000,
       queryFn: ({ signal }) => api<InvoiceDetail>(`/invoices/${id}`, { signal }),
     }),
     data = query.data,
@@ -292,6 +298,16 @@ export function InvoiceDetailPage({ qr = false }: { qr?: boolean }) {
         }
         back="/invoices"
       >
+        {invoice && (
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void exportInvoice(invoice.id).catch(() => toast.error('Không thể xuất hóa đơn.'))
+            }
+          >
+            Xuất Excel
+          </Button>
+        )}
         {write && data && data.paidAmount === 0 && !['PAID', 'CANCELLED'].includes(data.status) && (
           <>
             <Button variant="secondary" onClick={() => setAction('edit')}>
@@ -353,7 +369,7 @@ export function InvoiceDetailPage({ qr = false }: { qr?: boolean }) {
                         to={`/invoices/${id}/qr`}
                         variant={write ? 'secondary' : 'primary'}
                       >
-                        Hướng dẫn chuyển khoản
+                        Thanh toán qua SePay
                       </LinkButton>
                     </div>
                   )}
@@ -475,19 +491,75 @@ export function InvoiceDetailPage({ qr = false }: { qr?: boolean }) {
   )
 }
 function InvoiceQr({ id }: { id: string }) {
-  const query = useQuery({
+  const qc = useQueryClient()
+  const previousPaid = useRef<number | undefined>(undefined)
+  const query = useQuery<InvoiceDetail>({
     queryKey: ['invoices', 'detail', id],
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data && ['PAID', 'CANCELLED'].includes(query.state.data.status) ? false : 5000,
     queryFn: ({ signal }) => api<InvoiceDetail>(`/invoices/${id}`, { signal }),
   })
+  const paidAmount = query.data?.paidAmount
+  useEffect(() => {
+    if (paidAmount === undefined) return
+    if (previousPaid.current !== undefined && previousPaid.current !== paidAmount) {
+      void qc.invalidateQueries({
+        queryKey: ['invoices'],
+        predicate: (query) => !['detail', 'sepay-qr'].includes(String(query.queryKey[1])),
+      })
+      void qc.invalidateQueries({ queryKey: ['financial'] })
+      void qc.invalidateQueries({ queryKey: ['overview'] })
+    }
+    previousPaid.current = paidAmount
+  }, [paidAmount, qc])
   return (
-    <>
+    <div className="payment-page">
       <PageHeader
-        title="Hướng dẫn chuyển khoản"
-        description="Chuyển khoản theo đúng nội dung để BQL đối soát khoản thu."
+        title="Thanh toán hóa đơn qua SePay"
+        description="Quét QR bằng ứng dụng ngân hàng. Hóa đơn tự cập nhật khi SePay xác nhận tiền vào."
         back={`/invoices/${id}`}
-      />
-      <QueryState query={query}>{query.data && <QrContent detail={query.data} />}</QueryState>
-    </>
+      >
+        <Button variant="secondary" pending={query.isFetching} onClick={() => void query.refetch()}>
+          Kiểm tra thanh toán
+        </Button>
+      </PageHeader>
+      <QueryState query={query}>
+        {query.data && (
+          <>
+            <div
+              aria-live="polite"
+              className={
+                query.data.paidAmount > 0 || ['PAID', 'CANCELLED'].includes(query.data.status)
+                  ? 'mb-6'
+                  : undefined
+              }
+            >
+              {query.data.status === 'CANCELLED' ? (
+                <Notice tone="warning">
+                  Hóa đơn đã bị hủy. Vui lòng không chuyển tiền cho hóa đơn này.
+                </Notice>
+              ) : query.data.status === 'PAID' || query.data.outstandingAmount <= 0 ? (
+                <Notice tone="success" title="Thanh toán thành công">
+                  Hóa đơn đã được ghi nhận đủ {money(query.data.paidAmount)}. Bạn có thể xem khoản
+                  thu trong chi tiết hóa đơn.
+                </Notice>
+              ) : query.data.paidAmount > 0 ? (
+                <Notice tone="success" title="Đã ghi nhận thanh toán một phần">
+                  Đã thu {money(query.data.paidAmount)} · Còn phải trả{' '}
+                  {money(query.data.outstandingAmount)}.
+                </Notice>
+              ) : null}
+            </div>
+            <QrContent
+              key={`${id}:${query.data.paidAmount}:${query.data.status}`}
+              detail={query.data}
+            />
+          </>
+        )}
+      </QueryState>
+    </div>
   )
 }
 function QrContent({ detail }: { detail: InvoiceDetail }) {
@@ -496,90 +568,195 @@ function QrContent({ detail }: { detail: InvoiceDetail }) {
     [error, setError] = useState('')
   const possible = detail.outstandingAmount > 0 && detail.status !== 'CANCELLED'
   const query = useQuery({
-    queryKey: ['invoices', 'qr', detail.invoice.invoiceNumber, requested],
+    queryKey: ['invoices', 'sepay-qr', detail.invoice.invoiceNumber, requested],
     enabled: possible,
     queryFn: ({ signal }) =>
-      api<VietQr>(`/invoices/${encodeURIComponent(detail.invoice.invoiceNumber)}/vietqr`, {
+      api<SePayQr>(`/invoices/${encodeURIComponent(detail.invoice.invoiceNumber)}/sepay/qr`, {
+        method: 'POST',
         signal,
-        params: { amount: requested },
+        data: { amount: requested },
       }),
   })
   if (!possible)
-    return <Notice tone="success">Hóa đơn không còn số dư cần thanh toán hoặc đã bị hủy.</Notice>
+    return <LinkButton to={`/invoices/${detail.invoice.id}`}>Xem chi tiết hóa đơn</LinkButton>
   return (
-    <div className="detail-grid">
-      <Card>
-        <h2>Mã VietQR thanh toán</h2>
-        <form
-          className="my-6 flex gap-3 items-end"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const value = Number(amount)
-            if (!Number.isFinite(value) || value <= 0 || value > detail.outstandingAmount) {
-              setError('Số tiền phải lớn hơn 0 và không vượt dư nợ.')
-              return
-            }
-            setError('')
-            setRequested(value)
-          }}
-        >
-          <div className="field flex-1">
-            <label htmlFor="qr-amount">Số tiền chuyển khoản (đ)</label>
-            <input
-              id="qr-amount"
-              type="number"
-              step="0.01"
-              min="0.01"
-              max={detail.outstandingAmount}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
+    <div className="payment-layout">
+      <Card className="payment-qr-card">
+        <div className="payment-card-heading">
+          <div>
+            <h2>Quét mã để thanh toán</h2>
+            <p>Dùng ứng dụng ngân hàng của bạn</p>
           </div>
-          <Button variant="secondary">Cập nhật mã</Button>
-        </form>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+          <span className="payment-provider">SePay</span>
+        </div>
         <QueryState query={query}>
           {query.data && (
-            <div className="text-center">
-              {isSafeImage(query.data.qrImageUrl) ? (
-                <img
-                  src={query.data.qrImageUrl}
-                  alt={`Mã VietQR cho hóa đơn ${detail.invoice.invoiceNumber}`}
-                  width={320}
-                  height={320}
-                  className="mx-auto max-w-full rounded-xl"
-                />
-              ) : (
-                <p role="alert">Không hiển thị được mã QR.</p>
-              )}
-              <p className="money-highlight mt-6">{money(query.data.amount)}</p>
+            <div className="payment-code-area">
+              <div className="payment-code-frame">
+                {isSafeImage(query.data.qrImageUrl) ? (
+                  <img
+                    src={query.data.qrImageUrl}
+                    alt={`Mã SePay cho hóa đơn ${detail.invoice.invoiceNumber}`}
+                    width={272}
+                    height={272}
+                  />
+                ) : (
+                  <p role="alert">Không hiển thị được mã QR.</p>
+                )}
+              </div>
+              <p className="payment-amount-label">Số tiền thanh toán</p>
+              <p className="payment-amount">{money(query.data.amount)}</p>
+              <span className="payment-automatic">
+                <Icon name="shield" tone="primary" size={16} />
+                Tự động ghi nhận khi tiền vào
+              </span>
             </div>
           )}
         </QueryState>
+        <form
+          className="payment-amount-form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            const value = Number(amount)
+            if (!Number.isSafeInteger(value) || value <= 0 || value > detail.outstandingAmount) {
+              setError('Số tiền phải là VND nguyên dương và không vượt dư nợ.')
+              return
+            }
+            setError('')
+            if (value === requested) void query.refetch()
+            setRequested(value)
+          }}
+        >
+          <label htmlFor="qr-amount">Số tiền chuyển khoản (đ)</label>
+          <div className="payment-amount-controls">
+            <div className="payment-amount-input">
+              <input
+                id="qr-amount"
+                type="number"
+                inputMode="numeric"
+                step="1"
+                min="1"
+                max={detail.outstandingAmount}
+                value={amount}
+                aria-describedby={error ? 'qr-amount-error' : 'qr-amount-help'}
+                aria-invalid={!!error}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <span aria-hidden="true">VND</span>
+            </div>
+            <Button variant="secondary" pending={query.isFetching}>
+              Cập nhật mã
+            </Button>
+          </div>
+          <p id="qr-amount-help" className="payment-help">
+            Bạn có thể thanh toán một phần dư nợ.
+          </p>
+          {error && (
+            <p id="qr-amount-error" className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
       </Card>
-      <div className="stack">
-        <Card>
+      <div className="payment-information">
+        <Card className="payment-details-card">
           <h2>Thông tin thanh toán</h2>
+          <div className="payment-invoice-summary">
+            <span className="payment-invoice-icon">
+              <Icon name="receipt" tone="primary" />
+            </span>
+            <div>
+              <p>
+                Hóa đơn tháng {detail.invoice.month}/{detail.invoice.year}
+              </p>
+              <strong>Căn hộ {detail.invoice.apartmentNumber}</strong>
+              <span className="payment-invoice-number">{detail.invoice.invoiceNumber}</span>
+            </div>
+          </div>
+          <div className="payment-balance">
+            <span>Còn phải trả</span>
+            <strong>{money(detail.outstandingAmount)}</strong>
+          </div>
           {query.data && (
-            <DetailList
-              items={[
-                ['Ngân hàng (BIN)', query.data.bankBin],
-                ['Số tài khoản', query.data.accountNumber],
-                ['Chủ tài khoản', query.data.accountName],
-                ['Nội dung chuyển khoản', query.data.transferContent],
-              ]}
-            />
+            <dl className="payment-bank-list">
+              <div className="payment-bank-row">
+                <dt>Ngân hàng thụ hưởng</dt>
+                <dd>
+                  <span>{query.data.bankCode}</span>
+                </dd>
+              </div>
+              <PaymentCopyField label="Số tài khoản" value={query.data.accountNumber} />
+              <div className="payment-bank-row">
+                <dt>Chủ tài khoản</dt>
+                <dd>
+                  <span>{query.data.accountName}</span>
+                </dd>
+              </div>
+              <PaymentCopyField
+                label="Nội dung chuyển khoản"
+                value={query.data.transferContent}
+                emphasis
+              />
+            </dl>
           )}
         </Card>
-        <Notice tone="warning" title="Chờ kế toán xác nhận khoản thu">
-          Việc quét mã hoặc chuyển khoản chưa tự chuyển hóa đơn sang Đã thanh toán. Kế toán sẽ xác
-          nhận sau khi nhận tiền.
-        </Notice>
+        {query.data && (
+          <div className="payment-status" role="status">
+            <span className="payment-status-icon">
+              <Icon name="clock" tone="primary" />
+            </span>
+            <div>
+              <h3>Chờ SePay xác nhận</h3>
+              <p>
+                Trạng thái tự cập nhật mỗi 5 giây sau khi bạn chuyển tiền. Không cần gửi ảnh xác
+                nhận.
+              </p>
+            </div>
+          </div>
+        )}
+        <p className="payment-support">
+          Đã chuyển tiền nhưng chưa được ghi nhận? Liên hệ BQL và cung cấp mã giao dịch ngân hàng để
+          được hỗ trợ.
+        </p>
       </div>
+    </div>
+  )
+}
+function PaymentCopyField({
+  label,
+  value,
+  emphasis = false,
+}: {
+  label: string
+  value: string
+  emphasis?: boolean
+}) {
+  return (
+    <div className={`payment-bank-row${emphasis ? ' payment-transfer-note' : ''}`}>
+      <dt>{label}</dt>
+      <dd>
+        <span className="payment-copy-value">{value}</span>
+        <button
+          type="button"
+          className="payment-copy-button"
+          aria-label={`Sao chép ${label.toLocaleLowerCase('vi')}`}
+          title={`Sao chép ${label.toLocaleLowerCase('vi')}`}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(value)
+              toast.success(`Đã sao chép ${label.toLocaleLowerCase('vi')}.`)
+            } catch {
+              toast.error('Không thể sao chép tự động. Bạn hãy chọn và sao chép nội dung.')
+            }
+          }}
+        >
+          <Icon name="copy" tone="primary" size={18} />
+        </button>
+      </dd>
+      {emphasis && (
+        <dd className="payment-transfer-help">Giữ nguyên nội dung này khi chuyển khoản.</dd>
+      )}
     </div>
   )
 }

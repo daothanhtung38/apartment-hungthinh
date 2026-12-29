@@ -2,6 +2,7 @@ package com.hungthinh.hungthinh.models.entities.bases;
 
 
 import com.hungthinh.hungthinh.models.entities.enums.DeviceStatus;
+import com.hungthinh.hungthinh.models.entities.support.DeviceCodeGenerator;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,6 +14,8 @@ import java.time.LocalDate;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class Device extends BaseEntity {
+    @Column(name="building_block_id")
+    private java.util.UUID buildingBlockId;
 
     @Column(name = "device_code", unique = true, nullable = false, length = 50)
     private String deviceCode;
@@ -41,6 +44,14 @@ public class Device extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private DeviceStatus status = DeviceStatus.ACTIVE;
+
+    @PrePersist
+    private void initializeDeviceCode() {
+        // Hibernate's UUID generator assigns the ID before PrePersist.
+        if (deviceCode == null || deviceCode.isBlank()) {
+            deviceCode = DeviceCodeGenerator.fromNameAndId(deviceName, getId());
+        }
+    }
 
 }
 

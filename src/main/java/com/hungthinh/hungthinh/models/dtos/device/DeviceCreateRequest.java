@@ -3,6 +3,7 @@ package com.hungthinh.hungthinh.models.dtos.device;
 import com.hungthinh.hungthinh.models.entities.enums.DeviceStatus;
 import jakarta.validation.constraints.*;
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDate;
 
@@ -12,8 +13,8 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class DeviceCreateRequest {
 
-    @NotBlank(message = "Vui lòng nhập mã thiết bị")
-    @Size(max = 50, message = "Mã thiết bị tối đa 50 ký tự")
+    // Retained for compatibility; client input is ignored. The server derives it from the ID.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String deviceCode;
 
     @NotBlank(message = "Vui lòng nhập tên thiết bị")

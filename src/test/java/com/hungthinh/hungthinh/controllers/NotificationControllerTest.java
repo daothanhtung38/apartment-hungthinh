@@ -118,7 +118,7 @@ class NotificationControllerTest {
         delivered = new HashMap<>();
         when(notifications.saveAndFlush(any())).thenAnswer(invocation -> {
             latest = invocation.getArgument(0);
-            latest.setId(UUID.randomUUID());
+            if (latest.getId() == null) latest.setId(UUID.randomUUID());
             sent.put(latest.getId(), latest);
             return latest;
         });
@@ -133,6 +133,14 @@ class NotificationControllerTest {
                 .thenAnswer(invocation -> delivered.getOrDefault(invocation.getArgument(0), Set.of()).contains(invocation.getArgument(1)));
         when(notifications.findWithDetailsById(any(UUID.class)))
                 .thenAnswer(invocation -> Optional.ofNullable(sent.get(invocation.getArgument(0))));
+        when(notifications.findByIdForUpdate(any(UUID.class)))
+                .thenAnswer(invocation -> Optional.ofNullable(sent.get(invocation.getArgument(0))));
+        when(recipients.deleteByNotificationId(any(UUID.class))).thenAnswer(invocation -> {
+            Set<UUID> removed = delivered.remove(invocation.getArgument(0));
+            return removed == null ? 0 : removed.size();
+        });
+        doAnswer(invocation -> { sent.remove(((Notification) invocation.getArgument(0)).getId()); return null; })
+                .when(notifications).delete(any(Notification.class));
         when(notifications.findDeliveredTo(any(UUID.class), any(), any(), any())).thenAnswer(invocation -> sent.values().stream()
                 .filter(notification -> delivered.getOrDefault(notification.getId(), Set.of()).contains(invocation.getArgument(0)))
                 .filter(notification -> invocation.getArgument(1) == null || notification.getPriority() == invocation.getArgument(1))
@@ -301,6 +309,44 @@ class NotificationControllerTest {
             case "detail" -> get(BASE + "/" + UUID.randomUUID());
             default -> throw new IllegalArgumentException(operation);
         };
+    }
+
+    @Test void adminCanChangeAudienceThenDeleteWithoutLeavingResidentAccess() throws Exception {
+        mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(ALL_BODY)).andExpect(status().isOk());
+        UUID id = latest.getId();
+        var sentTime = latest.getSendTime();
+        mvc.perform(put(BASE + "/" + id).with(user("admin").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"title":"Updated for B","content":"Updated content","targetType":"BLOCK","targetValue":"B","priority":"HIGH"}
+                    """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.title").value("Updated for B"))
+                .andExpect(jsonPath("$.data.targetValue").value("B"));
+        assertEquals(sentTime, latest.getSendTime());
+        mvc.perform(get(BASE + "/" + id).with(user("resident-a1").roles("RESIDENT"))).andExpect(status().isForbidden());
+        mvc.perform(get(BASE + "/me").with(user("resident-b1").roles("RESIDENT")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].title").value("Updated for B"));
+        mvc.perform(delete(BASE + "/" + id).with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        assertFalse(sent.containsKey(id)); assertFalse(delivered.containsKey(id));
+        mvc.perform(get(BASE + "/" + id).with(user("admin").roles("ADMIN"))).andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"manager", "resident-a1", "tech", "accountant"})
+    void nonAdminCannotEditOrDeleteEvenWithDirectRequests(String name) throws Exception {
+        String role = accounts.get(name).getRole().name();
+        String path = BASE + "/" + UUID.randomUUID();
+        mvc.perform(put(path).with(user(name).roles(role)).contentType(MediaType.APPLICATION_JSON).content(ALL_BODY))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(path).with(user(name).roles(role))).andExpect(status().isForbidden());
+        verifyNoInteractions(notifications, recipients);
+    }
+
+    @Test void invalidUpdateIsRejectedBeforeRepositoryAccess() throws Exception {
+        mvc.perform(put(BASE + "/" + UUID.randomUUID()).with(user("admin").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"title":" ","content":"Content","targetType":"ALL"}
+                    """))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(notifications, recipients);
     }
 
     private void addAccount(String username, UserRole role) {

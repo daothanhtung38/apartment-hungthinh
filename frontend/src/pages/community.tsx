@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLive } from '../lib/live'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -39,11 +40,20 @@ import {
   QueryState,
   type Field,
 } from '../components/ui'
-import type { Event, FormValues, Notification, NotificationTarget } from '../lib/types'
+import type { Event, FormValues, Notification, NotificationTarget, Page } from '../lib/types'
+import { notificationScope } from '../lib/notifications'
 export function NotificationsPage() {
   const me = useMe(),
+    canManage = me.role === 'ADMIN',
+    qc = useQueryClient(),
+    [deleting, setDeleting] = useState<Notification | null>(null),
     state = useListParams(),
     params = {
+      paged: true,
+      page: state.page,
+      size: state.size,
+      q: state.q,
+      sort: state.sort,
       priority: state.search.get('priority') || undefined,
       targetType: me.role === 'RESIDENT' ? undefined : state.search.get('targetType') || undefined,
       fromDate: state.search.get('fromDate') || undefined,
@@ -51,18 +61,43 @@ export function NotificationsPage() {
     }
   const query = useQuery({
       queryKey: ['notifications', me.role, params],
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: () =>
+        me.role === 'RESIDENT' ? (useLive.getState().connected ? 60000 : 15000) : false,
       queryFn: ({ signal }) =>
-        api<Notification[]>(me.role === 'RESIDENT' ? '/notifications/me' : '/notifications', {
-          signal,
-          params,
-        }),
+        api<Notification[] | Page<Notification>>(
+          me.role === 'RESIDENT' ? '/notifications/me' : '/notifications',
+          {
+            signal,
+            params,
+          },
+        ),
     }),
-    all = (query.data || []).filter(
+    all = (Array.isArray(query.data) ? query.data : query.data?.content || []).filter(
       (n) =>
         !state.q ||
         `${n.title} ${n.content}`.toLocaleLowerCase('vi').includes(state.q.toLocaleLowerCase('vi')),
     ),
-    items = all.slice(state.page * state.size, (state.page + 1) * state.size)
+    items = Array.isArray(query.data)
+      ? all.slice(state.page * state.size, (state.page + 1) * state.size)
+      : all,
+    total = Array.isArray(query.data) ? all.length : query.data?.totalElements || 0
+  const readStates = useQuery({
+    queryKey: ['notifications', 'read-state', items.map((n) => n.id)],
+    enabled: me.role === 'RESIDENT' && items.length > 0,
+    queryFn: () =>
+      api<Record<string, string | null>>('/notifications/read-state', {
+        params: { ids: items.map((n) => n.id).join(',') },
+      }),
+    retry: false,
+  })
+  const unread = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    enabled: me.role === 'RESIDENT',
+    queryFn: () => api<number>('/notifications/unread-count'),
+    retry: false,
+  })
   return (
     <>
       <PageHeader
@@ -73,6 +108,12 @@ export function NotificationsPage() {
             : 'Gửi thông tin đến đúng khu vực và nhóm cư dân.'
         }
       >
+        <Button variant="secondary" pending={query.isFetching} onClick={() => void query.refetch()}>
+          Làm mới
+        </Button>
+        {me.role === 'RESIDENT' && unread.data !== undefined && (
+          <Badge label={`${unread.data} chưa đọc`} />
+        )}
         {managers.includes(me.role) && (
           <LinkButton to="/notifications/new">
             <Icon name="plus" tone="white" />
@@ -131,59 +172,122 @@ export function NotificationsPage() {
         <div className="stack">
           {!items.length && (
             <Card>
-              <Empty title="Chưa có thông báo" />
+              <Empty title="Chưa có thông báo" description="" />
+              {me.role === 'RESIDENT' && !me.apartments.length && (
+                <Notice tone="warning">
+                  Tài khoản chưa liên kết căn hộ. Liên hệ BQL để được liên kết và nhận các thông báo
+                  gửi sau đó trong đúng phạm vi cư trú.
+                </Notice>
+              )}
             </Card>
           )}
           {items.map((n) => (
-            <Link to={`/notifications/${n.id}`} key={n.id} className="card list-card">
-              <div className="flex items-start gap-5">
-                <span className="rounded-xl bg-mint p-3">
-                  <Icon name="bell" tone="primary" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between gap-3 flex-wrap">
-                    <h2>{n.title}</h2>
-                    <Badge value={n.priority} label={n.priorityDisplay} />
-                  </div>
-                  <p className="text-muted my-4 line-clamp-2">{n.content}</p>
-                  <div className="flex justify-between items-center gap-3 flex-wrap">
-                    <Badge
-                      label={`${n.targetTypeDisplay}${n.targetValue && n.targetType !== 'APARTMENT' ? ` · ${n.targetValue}` : ''}`}
-                    />
-                    <p className="text-muted text-xs">{date(n.sendTime, true)}</p>
+            <Card key={n.id} className="list-card">
+              <Link to={`/notifications/${n.id}`} className="block">
+                <div className="flex items-start gap-5">
+                  <span className="rounded-xl bg-mint p-3">
+                    <Icon name="bell" tone="primary" />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between gap-3 flex-wrap">
+                      <h2>
+                        {n.title}{' '}
+                        {me.role === 'RESIDENT' && readStates.data && !readStates.data[n.id] && (
+                          <span className="text-xs text-primary">· Chưa đọc</span>
+                        )}
+                      </h2>
+                      <Badge value={n.priority} label={n.priorityDisplay} />
+                    </div>
+                    <p className="text-muted my-4 line-clamp-2">{n.content}</p>
+                    <div className="flex justify-between items-center gap-3 flex-wrap">
+                      <Badge label={notificationScope(n)} />
+                      <p className="text-muted text-xs">{date(n.sendTime, true)}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+              {canManage && (
+                <div className="flex justify-end gap-3 mt-5 pt-4 border-t border-line">
+                  <LinkButton to={`/notifications/${n.id}/edit`} variant="secondary">
+                    Chỉnh sửa
+                  </LinkButton>
+                  <Button variant="danger" onClick={() => setDeleting(n)}>
+                    Xóa
+                  </Button>
+                </div>
+              )}
+            </Card>
           ))}
         </div>
         <Pagination
           page={state.page}
           size={state.size}
-          total={all.length}
-          totalPages={Math.ceil(all.length / state.size)}
+          total={total}
+          totalPages={Math.ceil(total / state.size)}
           onChange={(p) => state.set('page', p)}
         />
       </QueryState>
+      {deleting && (
+        <Confirm
+          title="Xóa thông báo?"
+          label="Xóa thông báo"
+          danger
+          description={`Thông báo “${deleting.title}” sẽ bị xóa khỏi danh sách của ADMIN và các cư dân đã nhận.`}
+          onClose={() => setDeleting(null)}
+          onConfirm={async () => {
+            await api(`/notifications/${deleting.id}`, { method: 'DELETE' })
+            qc.removeQueries({ queryKey: ['notifications', 'detail', deleting.id], exact: true })
+            await qc.invalidateQueries({ queryKey: ['notifications'] })
+            if (state.page > 0 && items.length === 1) state.set('page', state.page - 1)
+            toast.success('Đã xóa thông báo.')
+          }}
+        />
+      )}
     </>
   )
 }
 export function NotificationDetailPage() {
-  const { id } = useParams()
+  const { id } = useParams(),
+    me = useMe(),
+    canManage = me.role === 'ADMIN',
+    [deleting, setDeleting] = useState(false),
+    qc = useQueryClient(),
+    navigate = useNavigate()
   const query = useQuery({
       queryKey: ['notifications', 'detail', id],
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: () =>
+        me.role === 'RESIDENT' ? (useLive.getState().connected ? 60000 : 15000) : false,
       queryFn: ({ signal }) => api<Notification>(`/notifications/${id}`, { signal }),
     }),
     item = query.data
+  useEffect(() => {
+    if (me.role !== 'RESIDENT' || !item?.id) return
+    void api(`/notifications/${item.id}/read`, { method: 'PATCH' })
+      .then(() => qc.invalidateQueries({ queryKey: ['notifications'] }))
+      .catch(() => undefined)
+  }, [item?.id, me.role, qc])
   return (
     <>
-      <PageHeader title="Thông báo cư dân" back="/notifications" />
+      <PageHeader title="Thông báo cư dân" back="/notifications">
+        {canManage && item && (
+          <>
+            <LinkButton to={`/notifications/${id}/edit`} variant="secondary">
+              Chỉnh sửa
+            </LinkButton>
+            <Button variant="danger" onClick={() => setDeleting(true)}>
+              Xóa
+            </Button>
+          </>
+        )}
+      </PageHeader>
       <QueryState query={query}>
         {item && (
           <Card>
             <div className="flex gap-3 mb-7">
               <Badge value={item.priority} label={item.priorityDisplay} />
-              <Badge label={item.targetTypeDisplay} />
+              <Badge label={notificationScope(item)} />
             </div>
             <h1>{item.title}</h1>
             <p className="text-muted mt-5 border-b border-line pb-6">
@@ -193,6 +297,22 @@ export function NotificationDetailPage() {
           </Card>
         )}
       </QueryState>
+      {deleting && item && (
+        <Confirm
+          title="Xóa thông báo?"
+          label="Xóa thông báo"
+          danger
+          description={`Thông báo “${item.title}” sẽ bị xóa khỏi danh sách của ADMIN và các cư dân đã nhận.`}
+          onClose={() => setDeleting(false)}
+          onConfirm={async () => {
+            await api(`/notifications/${id}`, { method: 'DELETE' })
+            navigate('/notifications')
+            qc.removeQueries({ queryKey: ['notifications', 'detail', id], exact: true })
+            await qc.invalidateQueries({ queryKey: ['notifications'] })
+            toast.success('Đã xóa thông báo.')
+          }}
+        />
+      )}
     </>
   )
 }
@@ -204,7 +324,14 @@ interface NotificationForm {
   targetBlock: string
   priority: string
 }
-export function NotificationComposePage() {
+export function NotificationComposePage({ editing = false }: { editing?: boolean }) {
+  const { id } = useParams()
+  const existing = useQuery({
+    queryKey: ['notifications', 'detail', id],
+    enabled: editing,
+    refetchOnWindowFocus: false,
+    queryFn: ({ signal }) => api<Notification>(`/notifications/${id}`, { signal }),
+  })
   const navigate = useNavigate(),
     qc = useQueryClient(),
     [pending, setPending] = useState(false),
@@ -217,6 +344,17 @@ export function NotificationComposePage() {
       formState: { errors },
     } = useForm<NotificationForm>({
       defaultValues: { targetType: 'ALL', priority: 'NORMAL', targetValue: '', targetBlock: '' },
+      values:
+        editing && existing.data
+          ? {
+              title: existing.data.title,
+              content: existing.data.content,
+              targetType: existing.data.targetType,
+              targetValue: existing.data.targetValue || '',
+              targetBlock: existing.data.targetBlock || '',
+              priority: existing.data.priority,
+            }
+          : undefined,
     }),
     scope = watch('targetType'),
     block = watch('targetBlock')
@@ -232,163 +370,184 @@ export function NotificationComposePage() {
   return (
     <>
       <PageHeader
-        title="Gửi thông báo"
-        description="Thông báo được gửi ngay tới cư dân trong phạm vi đã chọn."
-        back="/notifications"
+        title={editing ? 'Chỉnh sửa thông báo' : 'Gửi thông báo'}
+        description={
+          editing
+            ? 'Cập nhật nội dung, mức ưu tiên hoặc phạm vi nhận thông báo.'
+            : 'Thông báo được gửi ngay tới cư dân trong phạm vi đã chọn.'
+        }
+        back={editing ? `/notifications/${id}` : '/notifications'}
       />
-      <Card>
-        <h2>Nội dung thông báo</h2>
-        <form
-          className="mt-6"
-          onSubmit={handleSubmit(async (values) => {
-            setError('')
-            setPending(true)
-            try {
-              const payload = {
-                ...values,
-                targetValue: values.targetType === 'ALL' ? null : values.targetValue,
-                targetBlock: values.targetType === 'FLOOR' ? values.targetBlock || null : null,
+      <QueryState
+        query={{
+          ...existing,
+          isPending: editing && existing.isPending,
+          isError: editing && existing.isError,
+        }}
+      >
+        <Card>
+          <h2>Nội dung thông báo</h2>
+          <form
+            className="mt-6"
+            onSubmit={handleSubmit(async (values) => {
+              setError('')
+              setPending(true)
+              try {
+                const payload = {
+                  ...values,
+                  targetValue: values.targetType === 'ALL' ? null : values.targetValue,
+                  targetBlock: values.targetType === 'FLOOR' ? values.targetBlock || null : null,
+                }
+                let notificationId = id
+                if (editing) {
+                  await api(`/notifications/${id}`, { method: 'PUT', data: payload })
+                  toast.success('Đã cập nhật thông báo.')
+                } else {
+                  const result = await api<{ id: string; recipientCount: number }>(
+                    '/notifications',
+                    { method: 'POST', data: payload },
+                  )
+                  notificationId = result.id
+                  toast.success(`Đã gửi thông báo tới ${result.recipientCount} cư dân.`)
+                }
+                await qc.invalidateQueries({ queryKey: ['notifications'] })
+                navigate(`/notifications/${notificationId}`)
+              } catch (e) {
+                setError(toApiError(e).message)
+              } finally {
+                setPending(false)
               }
-              const result = await api<{ id: string; recipientCount: number }>('/notifications', {
-                method: 'POST',
-                data: payload,
-              })
-              await qc.invalidateQueries({ queryKey: ['notifications'] })
-              toast.success(`Đã gửi thông báo tới ${result.recipientCount} cư dân.`)
-              navigate(`/notifications/${result.id}`)
-            } catch (e) {
-              setError(toApiError(e).message)
-            } finally {
-              setPending(false)
-            }
-          })}
-          noValidate
-        >
-          <div className="form-grid">
-            <div className="field field-wide">
-              <label htmlFor="notify-title">Tiêu đề *</label>
-              <input
-                id="notify-title"
-                {...register('title', {
-                  required: 'Vui lòng nhập tiêu đề.',
-                  maxLength: { value: 200, message: 'Tối đa 200 ký tự.' },
-                })}
-              />
-              <small className="field-error">{errors.title?.message}</small>
-            </div>
-            <div className="field">
-              <label htmlFor="notify-scope">Phạm vi gửi</label>
-              <select
-                id="notify-scope"
-                {...register('targetType')}
-                onChange={(e) => {
-                  setValue('targetType', e.target.value)
-                  setValue('targetValue', '')
-                  setValue('targetBlock', '')
-                }}
-              >
-                {options(['ALL', 'BLOCK', 'FLOOR', 'APARTMENT']).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="notify-priority">Mức độ ưu tiên</label>
-              <select id="notify-priority" {...register('priority')}>
-                {options(['NORMAL', 'HIGH', 'URGENT']).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {scope === 'FLOOR' && (
+            })}
+            noValidate
+          >
+            <div className="form-grid">
+              <div className="field field-wide">
+                <label htmlFor="notify-title">Tiêu đề *</label>
+                <input
+                  id="notify-title"
+                  {...register('title', {
+                    required: 'Vui lòng nhập tiêu đề.',
+                    maxLength: { value: 200, message: 'Tối đa 200 ký tự.' },
+                  })}
+                />
+                <small className="field-error">{errors.title?.message}</small>
+              </div>
               <div className="field">
-                <label htmlFor="notify-block">Block (tùy chọn)</label>
+                <label htmlFor="notify-scope">Phạm vi gửi</label>
                 <select
-                  id="notify-block"
-                  {...register('targetBlock')}
+                  id="notify-scope"
+                  {...register('targetType')}
                   onChange={(e) => {
-                    setValue('targetBlock', e.target.value)
+                    setValue('targetType', e.target.value)
                     setValue('targetValue', '')
+                    setValue('targetBlock', '')
                   }}
                 >
-                  <option value="">Tất cả block</option>
-                  {blocks.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
+                  {options(['ALL', 'BLOCK', 'FLOOR', 'APARTMENT']).map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
                 </select>
               </div>
-            )}
-            {scope !== 'ALL' && (
               <div className="field">
-                <label htmlFor="notify-value">
-                  {scope === 'APARTMENT' ? 'Căn hộ' : scope === 'BLOCK' ? 'Block' : 'Tầng'} *
-                </label>
-                <select
-                  id="notify-value"
-                  {...register('targetValue', {
-                    validate: (v) => scope === 'ALL' || !!v || 'Vui lòng chọn phạm vi nhận.',
-                  })}
-                >
-                  <option value="">Chọn…</option>
-                  {scope === 'BLOCK'
-                    ? blocks.map((b) => (
-                        <option value={b} key={b}>
-                          {b}
-                        </option>
-                      ))
-                    : scope === 'FLOOR'
-                      ? floors.map((f) => (
-                          <option value={f} key={f}>
-                            Tầng {f}
+                <label htmlFor="notify-priority">Mức độ ưu tiên</label>
+                <select id="notify-priority" {...register('priority')}>
+                  {options(['NORMAL', 'HIGH', 'URGENT']).map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {scope === 'FLOOR' && (
+                <div className="field">
+                  <label htmlFor="notify-block">Block (tùy chọn)</label>
+                  <select
+                    id="notify-block"
+                    {...register('targetBlock')}
+                    onChange={(e) => {
+                      setValue('targetBlock', e.target.value)
+                      setValue('targetValue', '')
+                    }}
+                  >
+                    <option value="">Tất cả block</option>
+                    {blocks.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {scope !== 'ALL' && (
+                <div className="field">
+                  <label htmlFor="notify-value">
+                    {scope === 'APARTMENT' ? 'Căn hộ' : scope === 'BLOCK' ? 'Block' : 'Tầng'} *
+                  </label>
+                  <select
+                    id="notify-value"
+                    {...register('targetValue', {
+                      validate: (v) => scope === 'ALL' || !!v || 'Vui lòng chọn phạm vi nhận.',
+                    })}
+                  >
+                    <option value="">Chọn…</option>
+                    {scope === 'BLOCK'
+                      ? blocks.map((b) => (
+                          <option value={b} key={b}>
+                            {b}
                           </option>
                         ))
-                      : all.map((a) => (
-                          <option key={a.apartmentId} value={a.apartmentId}>
-                            {a.apartmentNumber} · {a.block} · Tầng {a.floor}
-                          </option>
-                        ))}
-                </select>
-                <small className="field-error">{errors.targetValue?.message}</small>
+                      : scope === 'FLOOR'
+                        ? floors.map((f) => (
+                            <option value={f} key={f}>
+                              Tầng {f}
+                            </option>
+                          ))
+                        : all.map((a) => (
+                            <option key={a.apartmentId} value={a.apartmentId}>
+                              {a.apartmentNumber} · {a.block} · Tầng {a.floor}
+                            </option>
+                          ))}
+                  </select>
+                  <small className="field-error">{errors.targetValue?.message}</small>
+                </div>
+              )}
+              <div className="field field-wide">
+                <label htmlFor="notify-content">Nội dung *</label>
+                <textarea
+                  id="notify-content"
+                  rows={8}
+                  {...register('content', {
+                    required: 'Vui lòng nhập nội dung.',
+                    maxLength: { value: 10000, message: 'Tối đa 10.000 ký tự.' },
+                  })}
+                />
+                <small className="field-error">{errors.content?.message}</small>
               </div>
-            )}
-            <div className="field field-wide">
-              <label htmlFor="notify-content">Nội dung *</label>
-              <textarea
-                id="notify-content"
-                rows={8}
-                {...register('content', {
-                  required: 'Vui lòng nhập nội dung.',
-                  maxLength: { value: 10000, message: 'Tối đa 10.000 ký tự.' },
-                })}
-              />
-              <small className="field-error">{errors.content?.message}</small>
             </div>
-          </div>
-          {targets.isError && <p className="form-error">{toApiError(targets.error).message}</p>}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <Notice tone="warning">
-            Kiểm tra nội dung và phạm vi trước khi gửi. Thông báo sẽ được gửi ngay sau khi xác nhận.
-          </Notice>
-          <div className="form-footer">
-            <Button type="button" variant="secondary" onClick={() => navigate('/notifications')}>
-              Hủy
-            </Button>
-            <Button pending={pending} disabled={scope !== 'ALL' && !targets.data}>
-              Gửi thông báo
-            </Button>
-          </div>
-        </form>
-      </Card>
+            {targets.isError && <p className="form-error">{toApiError(targets.error).message}</p>}
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <Notice tone="warning">
+              {editing
+                ? 'Nếu đổi phạm vi, danh sách người nhận sẽ được cập nhật theo phạm vi mới. Chỉ sửa nội dung hoặc mức ưu tiên sẽ giữ nguyên người nhận.'
+                : 'Kiểm tra nội dung và phạm vi trước khi gửi. Thông báo sẽ được gửi ngay sau khi xác nhận.'}
+            </Notice>
+            <div className="form-footer">
+              <Button type="button" variant="secondary" onClick={() => navigate('/notifications')}>
+                Hủy
+              </Button>
+              <Button pending={pending} disabled={scope !== 'ALL' && !targets.data}>
+                {editing ? 'Lưu thay đổi' : 'Gửi thông báo'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </QueryState>
     </>
   )
 }
@@ -423,6 +582,11 @@ export function EventsPage() {
     start = startOfMonth(month),
     end = endOfMonth(month)
   const params = {
+    paged: true,
+    page: state.page,
+    size: state.size,
+    q: state.q,
+    sort: 'startTime,asc',
     fromTime: (state.search.get('fromDate') || format(start, 'yyyy-MM-dd')) + 'T00:00:00',
     toTime: (state.search.get('toDate') || format(end, 'yyyy-MM-dd')) + 'T23:59:59',
     isPublic: management ? (visibility ? visibility === 'true' : undefined) : true,
@@ -430,9 +594,10 @@ export function EventsPage() {
   }
   const query = useQuery({
       queryKey: ['events', params],
-      queryFn: ({ signal }) => api<Event[]>('/events', { signal, params }),
+      queryFn: ({ signal }) => api<Event[] | Page<Event>>('/events', { signal, params }),
     }),
-    events = (query.data || []).filter(
+    eventData = query.data,
+    events = (Array.isArray(eventData) ? eventData : eventData?.content || []).filter(
       (e) =>
         !state.q ||
         `${e.title} ${e.description || ''}`
@@ -615,6 +780,13 @@ export function EventsPage() {
           ))}
         </div>
       </QueryState>
+      <Pagination
+        page={state.page}
+        size={state.size}
+        total={Array.isArray(eventData) ? eventData.length : eventData?.totalElements || 0}
+        totalPages={Array.isArray(eventData) ? 1 : eventData?.totalPages || 0}
+        onChange={(page) => state.set('page', page)}
+      />
       {creating && (
         <FormModal
           title="Tạo sự kiện"

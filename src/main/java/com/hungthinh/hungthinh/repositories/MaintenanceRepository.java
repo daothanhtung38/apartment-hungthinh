@@ -16,8 +16,12 @@ import java.util.UUID;
 
 public interface MaintenanceRepository extends JpaRepository<Maintenance, UUID> {
 
+    @EntityGraph(attributePaths = "device")
     List<Maintenance> findByStatusAndCompletedDateGreaterThanEqualAndCompletedDateLessThan(
             MaintenanceStatus status, LocalDate start, LocalDate end);
+
+    @Query(value = "select id from building_blocks where code = :code", nativeQuery = true)
+    Optional<UUID> findNormalizedBlockId(@Param("code") String code);
 
     boolean existsByDeviceId(UUID deviceId);
 

@@ -22,7 +22,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -44,21 +43,7 @@ public class DeviceService implements IDeviceService {
         if (request == null) {
             throw new UserMessageException("Vui lòng cung cấp thông tin thiết bị");
         }
-        String code = normalizeText(request.getDeviceCode());
-        if (code == null) {
-            throw new UserMessageException("Vui lòng nhập mã thiết bị");
-        }
-        code = code.toUpperCase(Locale.ROOT);
-        if (code.length() > 50) {
-            throw new UserMessageException("Mã thiết bị tối đa 50 ký tự");
-        }
-
-        if (deviceRepository.existsByDeviceCodeIgnoreCase(code)) {
-            throw new UserMessageException("Mã thiết bị đã tồn tại");
-        }
-
         Device device = deviceMapper.toEntity(request);
-        device.setDeviceCode(code);
         normalizeAndValidate(device);
         try {
             deviceRepository.saveAndFlush(device);
@@ -233,6 +218,10 @@ public class DeviceService implements IDeviceService {
         LocalDate base = device.getLastMaintenanceDate() != null
                 ? device.getLastMaintenanceDate() : device.getInstallationDate();
         return base == null ? null : base.plusDays(cycle);
+    }
+
+    public DeviceGetResponse responseForList(Device device) {
+        return toResponse(device, LocalDate.now(deviceClock), DEFAULT_WARRANTY_DAYS, DEFAULT_MAINTENANCE_DAYS);
     }
 
     private DeviceGetResponse toResponse(Device device, LocalDate today, int warrantyDays, int maintenanceDays) {

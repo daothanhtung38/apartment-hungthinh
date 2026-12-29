@@ -37,6 +37,21 @@ public class NotificationController extends ApiBaseController {
         return executeApiResult(() -> notificationService.sendNotification(request));
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "ADMIN chỉnh sửa thông báo; đổi phạm vi sẽ cập nhật lại người nhận")
+    public ResponseEntity<ApiResult<NotificationGetResponse>> update(@PathVariable("id") UUID id,
+            @Valid @RequestBody NotificationCreateRequest request) {
+        return executeApiResult(() -> notificationService.updateNotification(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "ADMIN xóa thông báo và các bản ghi người nhận trong cùng giao dịch")
+    public ResponseEntity<ApiResult<String>> delete(@PathVariable("id") UUID id) {
+        return executeApiResult(() -> notificationService.deleteNotification(id));
+    }
+
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @Operation(summary = "BQL xem các thông báo đã gửi; ưu tiên URGENT, HIGH, NORMAL rồi mới nhất")

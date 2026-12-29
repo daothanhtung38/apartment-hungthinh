@@ -123,6 +123,10 @@ class BillingAccessTest {
         assertThrows(UserMessageException.class,() -> paymentService.processInvoicePayment(invoice.getInvoiceNumber(),request));
         assertEquals(1,receipts.size());
     }
+    @Test void manualReceiptCannotReserveAutomaticSePayTransactionIds() {
+        assertThrows(UserMessageException.class, () -> paymentService.processInvoicePayment(invoice.getInvoiceNumber(), pay("40", "SEPAY:123")));
+        assertTrue(receipts.isEmpty());
+    }
     @Test void cancellationRejectsReceiptsAndBlocksNewPayments() {
         invoiceService.cancelInvoice(invoice.getId()); assertEquals(InvoiceStatus.CANCELLED,invoice.getStatus());
         assertThrows(UserMessageException.class,() -> record("40"));

@@ -145,7 +145,8 @@ class FinancialServiceTest {
         assertNull(report.getTotalExpense());
         assertNull(report.getNetProfit());
         assertEquals("", report.getApartmentDetails().getFirst().getOwnerName());
-        verifyNoInteractions(maintenanceRepository);
+        verify(maintenanceRepository).findNormalizedBlockId("A");
+        verifyNoMoreInteractions(maintenanceRepository);
     }
 
     @Test
@@ -275,7 +276,8 @@ class FinancialServiceTest {
         assertNull(report.getTotalYearProfit());
         assertNull(report.getAverageMonthlyExpense());
         assertTrue(report.getMonthlyDetails().stream().allMatch(month -> month.getExpense() == null));
-        verifyNoInteractions(maintenanceRepository);
+        verify(maintenanceRepository).findNormalizedBlockId("A");
+        verifyNoMoreInteractions(maintenanceRepository);
     }
 
     @Test

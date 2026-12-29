@@ -23,6 +23,7 @@ public abstract class ApiBaseController {
         } catch (org.springframework.dao.DataIntegrityViolationException ex) {
             return ResponseEntity.status(409).body(ApiResult.fail("Dữ liệu bị trùng hoặc đang được tham chiếu; vui lòng kiểm tra lại"));
         } catch (Exception ex) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).error("API request failed requestId={}", org.slf4j.MDC.get("requestId"), ex);
             ApiResult<T> error = new ApiResult<>();
             error.setStatus(false);
             error.setUserMessage("Đã xảy ra lỗi.");

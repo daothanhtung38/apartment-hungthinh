@@ -50,6 +50,9 @@ const VoteDetailPage = lazy(() =>
 const FinancialPage = lazy(() =>
   import('./pages/financial').then((m) => ({ default: m.FinancialPage })),
 )
+const OperationsPage = lazy(() =>
+  import('./pages/operations').then((m) => ({ default: m.OperationsPage })),
+)
 const guard = (module: string, children: ReactNode) => (
   <RoleGate module={module}>{children}</RoleGate>
 )
@@ -119,6 +122,10 @@ const router = createBrowserRouter([
             ),
           },
           {
+            path: 'notifications/:id/edit',
+            element: guard('notificationManagement', <NotificationComposePage editing />),
+          },
+          {
             path: 'notifications/:id',
             element: guard('notifications', <NotificationDetailPage />),
           },
@@ -127,6 +134,10 @@ const router = createBrowserRouter([
           { path: 'votes', element: guard('votes', <VotesPage />) },
           { path: 'votes/:id', element: guard('votes', <VoteDetailPage />) },
           { path: 'financial', element: guard('financial', <FinancialPage />) },
+          ...(['booking', 'billing', 'directory', 'sepay', 'audit'] as const).map((section) => ({
+            path: `operations/${section}`,
+            element: guard(section, <OperationsPage section={section} />),
+          })),
           { path: 'profile', element: <ProfilePage /> },
           { path: '*', element: <NotFound /> },
         ],

@@ -280,6 +280,72 @@ class NotificationServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.getMyNotifications(null, null, null));
     }
 
+    @Test void adminEditsContentWithoutChangingOriginalSenderTimeOrRecipientSnapshot() {
+        authenticate(user("admin", UserRole.ADMIN));
+        Notification saved = notification(); saved.setId(UUID.randomUUID());
+        LocalDateTime originalTime = saved.getSendTime();
+        User originalSender = saved.getSender();
+        when(notifications.findByIdForUpdate(saved.getId())).thenReturn(Optional.of(saved));
+        var update = request(TargetType.ALL, null); update.setTitle(" New title "); update.setPriority(Priority.HIGH);
+        var result = service.updateNotification(saved.getId(), update);
+        assertEquals("New title", result.getData().getTitle());
+        assertEquals(Priority.HIGH, result.getData().getPriority());
+        assertSame(originalSender, saved.getSender()); assertEquals(originalTime, saved.getSendTime());
+        verifyNoInteractions(apartments, recipients);
+    }
+
+    @Test void adminChangingScopeReplacesRecipientsWithDistinctNewAudience() {
+        authenticate(user("admin", UserRole.ADMIN));
+        Notification saved = notification(); saved.setId(UUID.randomUUID());
+        Apartment home = apartment("B101", "B", 1);
+        User next = user("next", UserRole.RESIDENT);
+        when(notifications.findByIdForUpdate(saved.getId())).thenReturn(Optional.of(saved));
+        when(apartments.findByBlockIgnoreCase("B")).thenReturn(List.of(home));
+        when(users.findResidentsInApartments(List.of(home.getId()), UserRole.RESIDENT)).thenReturn(List.of(next, next));
+        service.updateNotification(saved.getId(), request(TargetType.BLOCK, "B"));
+        assertEquals(TargetType.BLOCK, saved.getTargetType()); assertEquals("B", saved.getTargetValue());
+        verify(recipients).deleteByNotificationId(saved.getId());
+        verify(recipients).saveAll(argThat(rows -> java.util.stream.StreamSupport.stream(rows.spliterator(), false)
+                .map(row -> row.getResident().getId()).toList().equals(List.of(next.getId()))));
+        verify(recipients).flush();
+    }
+
+    @Test void invalidNewAudienceDoesNotRemoveExistingDeliveriesOrEditContent() {
+        authenticate(user("admin", UserRole.ADMIN));
+        Notification saved = notification(); saved.setId(UUID.randomUUID());
+        when(notifications.findByIdForUpdate(saved.getId())).thenReturn(Optional.of(saved));
+        assertThrows(UserMessageException.class, () -> service.updateNotification(saved.getId(), request(TargetType.BLOCK, "MISSING")));
+        assertEquals("Thông báo", saved.getTitle());
+        verify(notifications, never()).saveAndFlush(any(Notification.class));
+        verifyNoInteractions(recipients);
+    }
+
+    @Test void adminDeletesDeliveriesBeforeDeletingNotification() {
+        authenticate(user("admin", UserRole.ADMIN));
+        Notification saved = notification(); saved.setId(UUID.randomUUID());
+        when(notifications.findByIdForUpdate(saved.getId())).thenReturn(Optional.of(saved));
+        assertTrue(service.deleteNotification(saved.getId()).isStatus());
+        var order = inOrder(recipients, notifications);
+        order.verify(recipients).deleteByNotificationId(saved.getId());
+        order.verify(notifications).delete(saved);
+        order.verify(notifications).flush();
+    }
+
+    @ParameterizedTest @EnumSource(value = UserRole.class, names = {"MANAGER", "RESIDENT", "TECHNICIAN", "ACCOUNTANT"})
+    void onlyAdminCanUpdateOrDeleteNotifications(UserRole role) {
+        authenticate(user("other", role));
+        assertThrows(AccessDeniedException.class, () -> service.updateNotification(UUID.randomUUID(), request(TargetType.ALL, null)));
+        assertThrows(AccessDeniedException.class, () -> service.deleteNotification(UUID.randomUUID()));
+        verifyNoInteractions(notifications, apartments, recipients);
+    }
+
+    @Test void missingNotificationsCannotBeUpdatedOrDeleted() {
+        authenticate(user("admin", UserRole.ADMIN));
+        assertThrows(UserMessageException.class, () -> service.updateNotification(UUID.randomUUID(), request(TargetType.ALL, null)));
+        assertThrows(UserMessageException.class, () -> service.deleteNotification(UUID.randomUUID()));
+        verifyNoInteractions(recipients);
+    }
+
     private static NotificationCreateRequest request(TargetType type, String value) {
         return NotificationCreateRequest.builder().title(" Thông báo ").content(" Nội dung ")
                 .targetType(type).targetValue(value).build();

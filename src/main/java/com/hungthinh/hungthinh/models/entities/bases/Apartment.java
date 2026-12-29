@@ -16,6 +16,8 @@ import java.util.List;
 @Builder
 @EqualsAndHashCode(callSuper = true)
 public class Apartment extends BaseEntity {
+    @Column(name="building_block_id")
+    private java.util.UUID buildingBlockId;
     @Column(name = "apartment_number", nullable = false, length = 20, unique = true)
     private String apartmentNumber;
 
@@ -24,6 +26,11 @@ public class Apartment extends BaseEntity {
 
     @Column(name = "block", length = 10)
     private String block;
+
+    public void setBlock(String block) {
+        if (!java.util.Objects.equals(this.block, block)) this.buildingBlockId = null;
+        this.block = block;
+    }
 
     @Column(name = "area", precision = 8, scale = 2)
     private BigDecimal area;

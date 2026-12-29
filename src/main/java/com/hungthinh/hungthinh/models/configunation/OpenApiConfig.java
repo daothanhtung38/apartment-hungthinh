@@ -32,8 +32,8 @@ public class OpenApiConfig {
 
                 .servers(List.of(
                         new Server()
-                                .url("http://localhost:8080")
-                                .description("Development Server")
+                                .url("/")
+                                .description("Current server")
                 ))
 
                 // Cấu hình JWT Authentication

@@ -11,6 +11,8 @@ import java.util.UUID;
 
 public interface INotificationService {
     ApiResult<NotificationSendResponse> sendNotification(NotificationCreateRequest request);
+    ApiResult<NotificationGetResponse> updateNotification(UUID id, NotificationCreateRequest request);
+    ApiResult<String> deleteNotification(UUID id);
     ApiResult<NotificationGetResponse> getNotification(UUID id);
     ApiResult<List<NotificationGetResponse>> getNotifications(TargetType targetType, Priority priority,
             LocalDate fromDate, LocalDate toDate);

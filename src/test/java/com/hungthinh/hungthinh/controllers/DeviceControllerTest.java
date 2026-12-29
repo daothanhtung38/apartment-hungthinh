@@ -57,7 +57,7 @@ class DeviceControllerTest {
     private static final UUID ID = UUID.fromString("23122523-0000-4000-8000-000000000001");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
     private static final String CREATE_BODY = """
-            {"deviceCode":" tm-01 ","deviceName":" Thang máy 1 ",
+            {"deviceName":" Thang máy 1 ",
              "location":" Block A ","deviceType":" Thang máy "}
             """;
     private static final String UPDATE_BODY = """
@@ -93,7 +93,7 @@ class DeviceControllerTest {
                 .andExpect(jsonPath("$.data").value(ID.toString()));
 
         verify(deviceRepository).saveAndFlush(argThat(device ->
-                "TM-01".equals(device.getDeviceCode()) && "Thang máy 1".equals(device.getDeviceName())
+                device.getDeviceCode() == null && "Thang máy 1".equals(device.getDeviceName())
                         && "Block A".equals(device.getLocation()) && "Thang máy".equals(device.getDeviceType())
                         && device.getStatus() == DeviceStatus.ACTIVE));
     }
@@ -165,7 +165,7 @@ class DeviceControllerTest {
         when(maintenanceRepository.existsByDeviceId(ID)).thenReturn(true);
         mvc.perform(delete(BASE + "/" + ID)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(false));
-        verify(deviceRepository, never()).delete(any());
+        verify(deviceRepository, never()).delete(any(Device.class));
     }
 
     @Test
@@ -192,7 +192,6 @@ class DeviceControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "{}", "{\"deviceCode\":\"TM-01\"}",
-            "{\"deviceCode\":\" \",\"deviceName\":\"Tên\"}",
             "{\"deviceCode\":\"TM-01\",\"deviceName\":\" \"}",
             "{\"deviceCode\":\"TM-01\",\"deviceName\":\"Tên\",\"maintenanceCycleDays\":0}",
             "{\"deviceCode\":\"TM-01\",\"deviceName\":\"Tên\",\"maintenanceCycleDays\":-1}",

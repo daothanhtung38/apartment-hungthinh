@@ -11,6 +11,8 @@
 | GET | `/targets` | ADMIN, MANAGER | Lấy UUID căn hộ, số căn hộ, block và tầng để chọn phạm vi |
 | GET | `/me` | RESIDENT | Xem thông báo đã gửi cho chính mình |
 | GET | `/{id}` | ADMIN, MANAGER, người nhận RESIDENT | Xem chi tiết |
+| PUT | `/{id}` | ADMIN | Sửa nội dung, mức ưu tiên hoặc phạm vi nhận |
+| DELETE | `/{id}` | ADMIN | Xóa thông báo và các bản ghi người nhận |
 
 TECHNICIAN và ACCOUNTANT không có quyền gửi/xem module này.
 Người gửi và thời gian gửi do server lấy từ tài khoản đăng nhập và đồng hồ nghiệp vụ,
@@ -106,10 +108,29 @@ Kết quả gửi nằm trong ApiResult:
 
 Danh sách người nhận được lưu riêng trong notification_recipients và không tính lại khi đọc.
 Cư dân chuyển chỗ ở vẫn xem được thông báo đã gửi cho mình; người mới chuyển vào không thấy thông báo riêng cũ.
-Người mới chỉ nhận các thông báo gửi sau khi quyền cư trú đã được cập nhật.
+Người mới chỉ nhận các thông báo gửi sau khi quyền cư trú đã được cập nhật, hoặc khi ADMIN chủ động đổi phạm vi của thông báo để gửi tới nhóm mới.
 Các thông báo cũ không có danh sách người nhận không được tự gán cho cư dân hiện tại.
 
-Thông báo đã gửi được giữ nguyên nội dung và phạm vi; module này không cung cấp API sửa/xóa.
+## Hiển thị trên frontend và kiểm tra PostgreSQL
+
+- Trang thông báo và bảng tin cư dân tải lại mỗi 15 giây khi đang mở, đồng thời tải lại khi quay về tab. Trang danh sách có nút **Làm mới**.
+- Tài khoản chưa liên kết căn hộ sẽ được hướng dẫn liên hệ BQL khi hộp thư rỗng; không suy đoán hoặc tự cấp quyền đọc thông báo dựa trên tên/email.
+- `search` và `findDeliveredTo` dùng Criteria, bỏ các bộ lọc không được truyền để tránh lỗi PostgreSQL `could not determine data type of parameter` với ngày null. Việc đọc vẫn dựa trên `notification_recipients`; không thay bằng truy vấn toàn bộ thông báo.
+- Kiểm thử `NotificationPostgresQueryTest` chạy trong schema ngẫu nhiên riêng, kiểm tra bộ lọc ngày rỗng/một phía/hai phía, thứ tự ưu tiên và cách ly người nhận. Bật bằng `RUN_NOTIFICATION_POSTGRES_TESTS=true`, đồng thời đặt `NOTIFICATION_TEST_JDBC_URL`, `NOTIFICATION_TEST_JDBC_USERNAME`, `NOTIFICATION_TEST_JDBC_PASSWORD` cho PostgreSQL kiểm thử.
+
+## Chỉnh sửa và xóa
+
+`PUT /api/notifications/{id}` dùng cùng JSON với API tạo: `title`, `content`, `targetType`, `targetValue`, `targetBlock`, `priority`. Chỉ ADMIN có quyền gọi; MANAGER vẫn được gửi và xem nhưng không được sửa/xóa.
+
+- Chỉ sửa nội dung hoặc mức ưu tiên sẽ giữ nguyên danh sách người nhận đã lưu, kể cả khi cư dân đã chuyển căn hộ.
+- Nếu đổi phạm vi, server kiểm tra căn hộ và tài khoản cư dân hợp lệ trong phạm vi mới trước khi thay thế danh sách người nhận. Người ngoài phạm vi mới sẽ không còn thấy thông báo này. Việc sửa và thay người nhận nằm trong cùng giao dịch; lỗi sẽ rollback toàn bộ.
+- Người gửi và thời gian gửi gốc không đổi khi sửa.
+- `DELETE /api/notifications/{id}` không có body. Server xóa các bản ghi người nhận trước, sau đó xóa thông báo trong cùng giao dịch. Cư dân đã nhận sẽ không còn thấy thông báo đã xóa.
+- Sửa/xóa dùng khóa ghi trên thông báo để tránh hai thao tác quản trị cùng thay đổi một bản ghi.
+
+Giao diện ADMIN có nút **Chỉnh sửa** và **Xóa** tại danh sách lẫn trang chi tiết. Xóa yêu cầu xác nhận; nếu API lỗi, hộp xác nhận vẫn mở để thử lại. Hộp thư rỗng không hiển thị dòng giải thích căn hộ đang liên kết.
+
+Kiểm thử PostgreSQL ở trên cũng chạy chỉnh sửa nội dung, thay phạm vi và xóa qua service với repository thật trong schema riêng, xác minh xóa sạch khóa ngoại và không ảnh hưởng thông báo khác.
 
 ## Danh sách và mức ưu tiên
 

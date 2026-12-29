@@ -1,0 +1,9 @@
+# Use only with compose.app.yml and a separate project name/database.
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,demo
+      DEMO_ENABLED: 'true'
+      APP_REDIS_LOGIN_CAPACITY: '50'
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD with at least 12 characters}
+      SEPAY_ENABLED: 'false'

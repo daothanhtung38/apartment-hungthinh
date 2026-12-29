@@ -1,5 +1,7 @@
 HELP.md
 .local/
+.env
+uploads/
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

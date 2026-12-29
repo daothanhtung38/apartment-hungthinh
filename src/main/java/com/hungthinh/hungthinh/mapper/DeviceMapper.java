@@ -14,9 +14,11 @@ import org.mapstruct.*;
 public interface DeviceMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "deviceCode", ignore = true)
     @Mapping(target = "createTime", ignore = true)
     @Mapping(target = "lastModifiedTime", ignore = true)
     @Mapping(target = "status", defaultValue = "ACTIVE")
+    @Mapping(target = "buildingBlockId", ignore = true)
     Device toEntity(DeviceCreateRequest request);
 
     @Mapping(target = "id", ignore = true)
@@ -27,6 +29,7 @@ public interface DeviceMapper {
             nullValuePropertyMappingStrategy =
                     NullValuePropertyMappingStrategy.SET_TO_NULL
     )
+    @Mapping(target = "buildingBlockId", ignore = true)
     void updateEntity(
             DeviceUpdateRequest request,
             @MappingTarget Device device

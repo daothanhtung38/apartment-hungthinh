@@ -176,12 +176,13 @@ Khi frontend tải qrImageUrl, ngân hàng/tài khoản/số tiền/nội dung t
 QR chứa mã đối soát ổn định dựa trên UUID hóa đơn. Tạo hoặc quét QR không đổi trạng thái thanh toán.
 QR đã cấp có thể chứa số dư cũ sau một khoản thu mới; luôn lấy QR mới và đối soát số tiền thực nhận.
 
-Chưa tích hợp xác nhận ngân hàng/webhook/cổng thanh toán tự động vì chưa có nhà cung cấp,
-tài khoản merchant hoặc cấu hình xác thực callback. Quy trình hiện tại là chuyển khoản và kế toán xác nhận.
+Đã bổ sung luồng QR + webhook SePay để xác nhận thu tự động, độc lập với endpoint VietQR cũ ở trên.
+Xem [cấu hình và kiểm thử SePay](sepay-payment.md). SePay mặc định tắt cho đến khi có tài khoản ngân hàng liên kết và khóa webhook.
 
 ## Kiểm thử và giới hạn xác minh
 
 Các test gồm refresh/logout/reset, quyền service và HTTP, IDOR qua URL cũ/mới, cộng dồn tiền,
 chặn hủy/sửa sau thu, cập nhật quá hạn, chuyển chủ, phân trang và kiểm tra HQL/Criteria bằng Hibernate.
 Repository được mock trong kiểm thử nghiệp vụ/HTTP; kiểm tra model/query không kết nối database.
-Chưa thực hiện migration, thử tải đồng thời trên PostgreSQL thật hay chuyển tiền thật.
+Phần SePay có kiểm thử PostgreSQL trong schema riêng cho gửi trùng/đồng thời và rollback, cùng kiểm thử giao diện trả nhiều đợt.
+Chưa thử chuyển tiền thật; cần hoàn tất cấu hình và kiểm tra Test mode theo tài liệu SePay.
